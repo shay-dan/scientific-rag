@@ -1,0 +1,63 @@
+{
+  "study": "planning-mining-2026-12-01",
+  "baseline": "349c5b3883137de4c1a7ec143f0683ee49bcd4f9",
+  "branch": "research/planning-mining-v3",
+  "fixture": "private reconstructed owner inputs",
+  "fixture_sha256": "c7ba7ae19f8c1f87995d423cb4b3843b19d9eeb4bd29ec88fc8ca9e726ec2978",
+  "python": "3.11.17",
+  "raw_image": "sha256:e138a207e4c429d43593eb514767674bd11f90349a43921e3043d6750002b1d5",
+  "reference_image": "sha256:fbff96a56ad0b1b777127bc0a28cf48fc2995209929a8f420375ea53e30c2ab6",
+  "public_artifacts": [
+    {
+      "file": "baseline.md",
+      "description": "Pre-change inventory and actual call graph",
+      "sha256_lf": "6e27443364c382dcec69398b3812837f8972eee56d0efa8bd1fbc12d1bac0327"
+    },
+    {
+      "file": "changes.md",
+      "description": "Behavior, test coverage, risks and rollback",
+      "sha256_lf": "bfee362e24d8e8be88a9123cf050146efc478dce179a8349d302e7d3e301b8e0"
+    },
+    {
+      "file": "labels.jsonl",
+      "description": "106 unreviewed paper-level judgments with local and global grades",
+      "sha256_lf": "2cccf2901675b6ded22eb7681e2353495cfcfaf361dd3ee9df9fb27cb0e37558"
+    },
+    {
+      "file": "metrics.csv",
+      "description": "15 strategy-by-question result rows",
+      "sha256_lf": "ece122d0997c35e54950c84bb902dce173b0a57c0f00b8960da664c46181bd21"
+    },
+    {
+      "file": "mining-summary.json",
+      "description": "Reconciled paper and chunk counts, accepted IDs and replay confirmation",
+      "sha256_lf": "dcb2b4405ba55d644aeb3eaa21a23f55019161cd9707aa0499a3fd29ace7d35a"
+    },
+    {
+      "file": "report.md",
+      "description": "Measured findings and recommendation",
+      "sha256_lf": "37c8a806eae773a8d404da2f8e14416fd994cd8bec9e42adcdf7029ae5c2c68a"
+    },
+    {
+      "file": "reproduce.md",
+      "description": "Commands, retention and trace navigation",
+      "sha256_lf": "f78b7bf21e79eaa242e40185d0cdc1352862f1fc4e621e239066db0131d6c127"
+    },
+    {
+      "file": "searches.jsonl",
+      "description": "50 logical search arms with expressions, constraints, native IDs and translations",
+      "sha256_lf": "96d4ff037e4461dfba4359e2934ad1122f285fc410d0e32e3747fbb4946371e7"
+    },
+    {
+      "file": "verification.md",
+      "description": "Test commands, counts, failures and environment correction",
+      "sha256_lf": "15825e93d7181f60d55b53c7ef487509f58ace93f89aad60136a39d057df441a"
+    }
+  ],
+  "private_manifest": "logs/planning-mining-2026-12-01/delivery-manifest.json",
+  "raw_transports": "live public metadata",
+  "models": "reconstructed planning, simulated gatekeeping and relevance screening",
+  "paid_model_calls": 0,
+  "compiled_expressions_reproduced": 50,
+  "finished_mining_questions": 3
+}

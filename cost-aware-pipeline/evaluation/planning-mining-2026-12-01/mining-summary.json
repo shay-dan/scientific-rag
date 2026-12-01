@@ -1,0 +1,197 @@
+{
+  "questions": {
+    "Q1": {
+      "counts": {
+        "returned_paper_occurrences": 6,
+        "candidate_rows": 6,
+        "screened": 6,
+        "decisions": {
+          "retained_uncertain": 6
+        },
+        "final_chunks": 21,
+        "unique_final_papers": 6,
+        "chunks_per_paper": {
+          "PMID:32453288": 4,
+          "PMID:30870252": 4,
+          "PMID:41647273": 4,
+          "PMID:34767649": 1,
+          "PMID:35935936": 4,
+          "PMID:41035515": 4
+        }
+      },
+      "live_seconds": 16.052227358042728,
+      "replay_seconds": 8.601276539964601,
+      "steps": [
+        {
+          "search": "Q1.1.pubmed",
+          "returned": 2,
+          "screened": 2,
+          "chunks": 8,
+          "accepted_ids": [
+            "PMID:32453288",
+            "PMID:30870252"
+          ],
+          "attempts": 1,
+          "stop": null
+        },
+        {
+          "search": "Q1.2.pubmed",
+          "returned": 2,
+          "screened": 2,
+          "chunks": 5,
+          "accepted_ids": [
+            "PMID:41647273",
+            "PMID:34767649"
+          ],
+          "attempts": 1,
+          "stop": null
+        },
+        {
+          "search": "Q1.3.pubmed",
+          "returned": 2,
+          "screened": 2,
+          "chunks": 8,
+          "accepted_ids": [
+            "PMID:35935936",
+            "PMID:41035515"
+          ],
+          "attempts": 1,
+          "stop": null
+        }
+      ]
+    },
+    "Q2": {
+      "counts": {
+        "returned_paper_occurrences": 8,
+        "candidate_rows": 8,
+        "screened": 8,
+        "decisions": {
+          "retained_uncertain": 8
+        },
+        "final_chunks": 20,
+        "unique_final_papers": 7,
+        "chunks_per_paper": {
+          "PMID:32616000": 4,
+          "PMID:32401634": 1,
+          "PMID:41037766": 4,
+          "PMID:38696731": 2,
+          "PMID:38331870": 4,
+          "PMID:35366963": 4,
+          "PMID:39643999": 1
+        }
+      },
+      "live_seconds": 21.41156888200203,
+      "replay_seconds": 10.581572151044384,
+      "steps": [
+        {
+          "search": "Q2.1.pubmed",
+          "returned": 2,
+          "screened": 2,
+          "chunks": 5,
+          "accepted_ids": [
+            "PMID:32616000",
+            "PMID:32401634"
+          ],
+          "attempts": 1,
+          "stop": null
+        },
+        {
+          "search": "Q2.2.pubmed",
+          "returned": 2,
+          "screened": 2,
+          "chunks": 5,
+          "accepted_ids": [
+            "PMID:41037766",
+            "PMID:38696731"
+          ],
+          "attempts": 1,
+          "stop": null
+        },
+        {
+          "search": "Q2.3.pubmed",
+          "returned": 2,
+          "screened": 2,
+          "chunks": 5,
+          "accepted_ids": [
+            "PMID:38331870",
+            "PMID:38696731"
+          ],
+          "attempts": 1,
+          "stop": null
+        },
+        {
+          "search": "Q2.4.pubmed",
+          "returned": 2,
+          "screened": 2,
+          "chunks": 5,
+          "accepted_ids": [
+            "PMID:35366963",
+            "PMID:39643999"
+          ],
+          "attempts": 1,
+          "stop": null
+        }
+      ]
+    },
+    "Q3": {
+      "counts": {
+        "returned_paper_occurrences": 20,
+        "candidate_rows": 20,
+        "screened": 4,
+        "decisions": {
+          "retained_uncertain": 4,
+          "not_screened_candidate_limit": 16
+        },
+        "final_chunks": 4,
+        "unique_final_papers": 4,
+        "chunks_per_paper": {
+          "arxiv:2306.13549v4": 1,
+          "arxiv:2609.25134v1": 1,
+          "arxiv:2503.16581v1": 1,
+          "arxiv:2510.22344v1": 1
+        }
+      },
+      "live_seconds": 6.877875674981624,
+      "replay_seconds": 6.270455598947592,
+      "steps": [
+        {
+          "search": "Q3.1.arxiv",
+          "returned": 10,
+          "screened": 2,
+          "chunks": 2,
+          "accepted_ids": [
+            "arxiv:2306.13549v4",
+            "arxiv:2609.25134v1"
+          ],
+          "attempts": 1,
+          "stop": null
+        },
+        {
+          "search": "Q3.2.arxiv",
+          "returned": 10,
+          "screened": 2,
+          "chunks": 2,
+          "accepted_ids": [
+            "arxiv:2503.16581v1",
+            "arxiv:2510.22344v1"
+          ],
+          "attempts": 1,
+          "stop": null
+        },
+        {
+          "search": "Q3.3.arxiv",
+          "returned": 0,
+          "screened": 0,
+          "chunks": 0,
+          "accepted_ids": [],
+          "attempts": 1,
+          "stop": null
+        }
+      ]
+    }
+  },
+  "matched_final_inventories": 3,
+  "live_http_requests": 50,
+  "replay_http_responses": 50,
+  "linked_screen_responses": 18
+}

@@ -2,6 +2,7 @@
 import asyncio
 from dataclasses import dataclass, field
 from collections import defaultdict
+from copy import deepcopy
 import hashlib
 import json
 import logging
@@ -33,6 +34,7 @@ from pydantic import BaseModel, Field
 from model_policy import ModelPolicy
 
 from .domain import ArxivRelevanceAssessment, ChunkQAResponse, GatekeeperReview, PubMedRelevanceAssessment, QAPair, QueryPlan, QueryRepairProposal, ResearchPlan, SubQuery, SynthesisValidation
+from .local_search import formulate, structurally_valid
 from .llm_gateway import ainvoke as gateway_ainvoke
 from .llm_gateway import ainvoke_structured
 from .execution_budget import require_budget, run_with_budget, ResearchDeadlineExceeded
@@ -299,6 +301,24 @@ class MinerService:
         "algorithm", "algorithms", "use", "used", "link", "links", "linking", "development",
         "supports", "support", "major", "its",
     }
+
+    @staticmethod
+    def _source_error(error: Exception) -> dict:
+        status = getattr(error, "code", None) or getattr(error, "status", None)
+        if not isinstance(status, int):
+            status = getattr(getattr(error, "response", None), "status_code", None)
+        if status == 429:
+            kind = "rate_limit"
+        elif status in {400, 422}:
+            kind = "invalid_request"
+        elif isinstance(error, (TimeoutError, requests.Timeout)):
+            kind = "timeout"
+        elif isinstance(error, (ValueError, KeyError, IndexError, ET.ParseError)):
+            kind = "parse_failure"
+        else:
+            kind = "source_failure"
+        return dict(external_unavailable=True, external_error_type=type(error).__name__,
+                    failure_category=kind, http_status=status)
 
     @staticmethod
     def _is_transient_arxiv_error(error: Exception) -> bool:
@@ -587,7 +607,7 @@ class MinerService:
 
     @staticmethod
     def mine_pubmed(query: str, limit: int = 5, *, anchor_query: str | None = None, diagnostics: dict | None = None,
-                    search_term_override: str | None = None) -> List[Document]:
+                    search_term_override: str | None = None, scoped_search: bool = False) -> List[Document]:
         targeted_clinical_search = bool(
             anchor_query and MinerService._pubmed_anchor_terms(anchor_query) == ["car-t", "b-cell lymphoma"]
             and MinerService._requires_direct_clinical_evidence(anchor_query)
@@ -620,7 +640,7 @@ class MinerService:
         trace.update({"query": query, "anchor_query": anchor_query, "keywords": keywords, "search_term": None,
                       "anchor_count": anchor_count, "returned_count": 0, "indexed_count": 0, "candidates": [], "errors": []})
 
-        if not keywords:
+        if not keywords and not search_term_override:
             trace["decision"] = "no_search_terms"
             return []
 
@@ -646,7 +666,7 @@ class MinerService:
             search_results = Entrez.read(handle)
             handle.close()
             pmids = search_results.get("IdList", [])
-            if targeted_clinical_search and not pmids:
+            if targeted_clinical_search and not pmids and not scoped_search:
                 # Some PubMed records lack a useful publication type; retain a
                 # broad-query fallback instead of declaring an evidence gap.
                 trace["search_fallback"] = "no_publication_type_results"
@@ -660,27 +680,37 @@ class MinerService:
         except ResearchDeadlineExceeded:
             raise
         except Exception as e:
-            print(f"DEBUG: PubMed Search Failed: {e}")
-            trace["errors"].append(f"PubMed search failed: {type(e).__name__}: {e}")
-            trace["external_unavailable"] = True
+            trace.update(MinerService._source_error(e))
+            trace["errors"].append(f"PubMed search failed: {trace['failure_category']} ({type(e).__name__})")
             return []
 
         trace["returned_count"] = len(pmids)
 
         docs = []
-        for pmid in pmids:
+        for rank, pmid in enumerate(pmids, 1):
             deadline = getattr(_entrez_request_context, "deadline", None)
             if deadline is not None and time.monotonic() >= deadline:
                 trace["errors"].append(f"PubMed fetch budget exhausted after {float(os.getenv('PUBMED_FETCH_TIMEOUT_SECONDS', '90')):g} seconds")
+                trace["external_unavailable"] = True
+                trace["external_error_type"] = "fetch_deadline"
+                trace["candidates"].extend({"pmid": str(item), "rank": pos, "decision": "not_fetched_deadline",
+                                            "decision_reason": "Per-source fetch deadline expired."}
+                                           for pos, item in enumerate(pmids[rank-1:], rank))
                 break
             try:
                 print(f"DEBUG: Fetching Metadata for PMID {pmid}")
                 handle = Entrez.efetch(db="pubmed", id=pmid, retmode="xml")
                 records = Entrez.read(handle)
                 handle.close()
-                article = records["PubmedArticle"][0]["MedlineCitation"]["Article"]
+                if records.get("PubmedArticle"):
+                    article = records["PubmedArticle"][0]["MedlineCitation"]["Article"]
+                    publication_types = [str(item) for item in article.get("PublicationTypeList", [])]
+                elif records.get("PubmedBookArticle"):
+                    article = records["PubmedBookArticle"][0]["BookDocument"]
+                    publication_types = ["Book chapter"]
+                else:
+                    raise ValueError("unsupported PubMed metadata record")
                 title = article.get("ArticleTitle", "No Title")
-                publication_types = [str(item) for item in article.get("PublicationTypeList", [])]
                 study_design, design_basis = MinerService._pubmed_study_design(publication_types, str(title))
                 print(f"Article Title from PUBMED:\n---{title}---")
 
@@ -689,7 +719,7 @@ class MinerService:
 
                 searchable = f"{title} {abstract}".lower()
                 matched_terms = [term for term in keywords if term.replace("-", " ") in searchable or term in searchable]
-                candidate_trace = {"pmid": str(pmid), "title": str(title), "abstract_chars": len(abstract),
+                candidate_trace = {"pmid": str(pmid), "rank": rank, "title": str(title), "abstract_chars": len(abstract),
                                    "abstract_preview": abstract[:700], "matched_query_terms": matched_terms,
                                    "query_term_count": len(keywords), "decision": "retained_from_pubmed_results",
                                    "decision_reason": "Returned by PubMed; relevance is shown as evidence, not used as a hard filter.",
@@ -717,7 +747,7 @@ class MinerService:
                     except ResearchDeadlineExceeded:
                         raise
                     except Exception as error:
-                        candidate_trace["pmc_fetch_error"] = f"{type(error).__name__}: {error}"
+                        candidate_trace["pmc_fetch_error"] = type(error).__name__
                         candidate_trace["decision_reason"] = f"Abstract retained; PMC full text skipped: {type(error).__name__}."
                         trace.setdefault("warnings", []).append(f"PMID {pmid}: PMC full text skipped ({type(error).__name__})")
                         sections = []
@@ -734,10 +764,10 @@ class MinerService:
             except ResearchDeadlineExceeded:
                 raise
             except Exception as e:
-                print(f"DEBUG: Error processing PMID {pmid}: {e}")
-                trace["errors"].append(f"PMID {pmid}: {type(e).__name__}: {e}")
-                trace["candidates"].append({"pmid": str(pmid), "title": "Metadata fetch failed", "decision": "fetch_error",
-                                            "decision_reason": f"{type(e).__name__}: {e}"})
+                trace["errors"].append(f"PMID {pmid}: {type(e).__name__}")
+                trace.update(MinerService._source_error(e))
+                trace["candidates"].append({"pmid": str(pmid), "rank": rank, "title": "Metadata fetch failed",
+                                            "decision": "fetch_error", "decision_reason": type(e).__name__})
         trace["indexed_count"] = len(docs)
         return docs
 
@@ -780,7 +810,7 @@ class MinerService:
                         if not MinerService._is_transient_arxiv_error(error):
                             raise
                         trace["errors"].append(
-                            f"arXiv transport attempt {attempt}/{attempts} failed: {type(error).__name__}: {error}"
+                            f"arXiv transport attempt {attempt}/{attempts} failed: {type(error).__name__}"
                         )
                         if attempt == attempts:
                             trace["external_unavailable"] = True
@@ -800,16 +830,17 @@ class MinerService:
             query_terms, specific_terms = MinerService._arxiv_query_terms(anchor_query or query)
             required_phrases = MinerService._arxiv_required_phrases(anchor_query or query)
             required_overlap = min(2, len(query_terms))
-            for result in records or []:
+            for rank, result in enumerate(records or [], 1):
                 title = str(result["title"]).strip()
                 summary = str(result["summary"]).strip()
                 entry_url = str(result["entry_id"])
-                arxiv_id = entry_url.rstrip("/").split("/")[-1]
+                arxiv_id = entry_url.rstrip("/").split("/abs/")[-1]
                 candidate_text = f"{title} {summary}".lower()
                 normalized_candidate = re.sub(r"[^a-z0-9]+", " ", candidate_text)
                 overlap = sum(term in candidate_text for term in query_terms)
                 candidate_trace = {
                     "arxiv_id": arxiv_id,
+                    "rank": rank,
                     "title": title,
                     "abstract_preview": summary[:900],
                     "source_url": entry_url,
@@ -821,6 +852,10 @@ class MinerService:
                 }
                 trace["returned_count"] += 1
                 trace["candidates"].append(candidate_trace)
+                if len(docs) >= limit:
+                    candidate_trace["decision"] = "not_screened_candidate_limit"
+                    candidate_trace["decision_reason"] = f"The lexical candidate limit ({limit}) was reached."
+                    continue
                 if required_overlap and overlap < required_overlap:
                     continue
                 # Broad terms such as "quantum", "error", and "correction" are
@@ -833,10 +868,6 @@ class MinerService:
                 if any(phrase not in normalized_candidate for phrase in required_phrases):
                     candidate_trace["decision"] = "rejected_missing_required_phrase"
                     candidate_trace["decision_reason"] = f"Candidate did not contain required phrase(s): {', '.join(required_phrases)}."
-                    continue
-                if len(docs) >= limit:
-                    candidate_trace["decision"] = "not_screened_candidate_limit"
-                    candidate_trace["decision_reason"] = f"The lexical candidate limit ({limit}) was reached before LLM relevance screening."
                     continue
                 print(f"Article Title from ARXIV:\n---{title}---")
                 candidate_trace["decision"] = "awaiting_llm_relevance_screen"
@@ -852,24 +883,20 @@ class MinerService:
                         "type": "abstract",
                     },
                 ))
-                if len(docs) >= limit:
-                    break
             print(f"DEBUG: ArXiv Mining complete. Total docs: {len(docs)}")
         except ResearchDeadlineExceeded:
             raise
         except Exception as e:
-            print(f"DEBUG: ArXiv Mining Failed: {e}")
-            trace["errors"].append(f"arXiv search failed: {type(e).__name__}: {e}")
-            if MinerService._is_transient_arxiv_error(e):
-                trace["external_unavailable"] = True
-                trace["external_error_type"] = type(e).__name__
+            trace.update(MinerService._source_error(e))
+            trace["errors"].append(f"arXiv search failed: {trace['failure_category']} ({type(e).__name__})")
         trace["screened_count"] = len(docs)
         trace["indexed_count"] = len(docs)
         return docs
 
     @classmethod
     async def mine(cls, query: str, source: str, limit: int = 3, *, anchor_query: str | None = None,
-                   diagnostics: dict | None = None, allow_source_cache: bool = True, entity_hints=()) -> List[Document]:
+                   diagnostics: dict | None = None, allow_source_cache: bool = True, entity_hints=(),
+                   query_strategy: str = "original", completed_searches: dict | None = None) -> List[Document]:
         print("DEBUG: Unified Miner started for query:\n")
         logger.debug("mining_started source=%s question_length=%s", source, len(query))
 
@@ -880,6 +907,14 @@ class MinerService:
         trace = diagnostics if diagnostics is not None else {}
         research_question = anchor_query or query
         anchors = extract_anchors(research_question, query, entity_hints=entity_hints)
+        if query_strategy not in {"original", "scoped"}:
+            raise ValueError("unknown mining query strategy")
+        try:
+            local = formulate(query, source, research_question, entity_hints) if query_strategy == "scoped" else None
+        except ValueError as error:
+            trace.update(formulation_error=str(error), attempts=[], returned_count=0, indexed_count=0,
+                         candidates=[], errors=[str(error)])
+            return []
         trace.update({
             "subquery": query,
             "anchor_query": research_question,
@@ -887,25 +922,36 @@ class MinerService:
             "attempts": [],
             "retry_policy": "precise -> essential entities -> equivalent terms / automatic mapping (no LLM repair)",
         })
+        if local:
+            trace.update(formulation=local, retry_policy="scoped -> relax design/outcome facets")
 
         seen_queries: set[str] = set()
         screened: dict[str, dict | None] = {}
+        previous_decisions = {}
 
         async def screen_once(found, screen, attempt_trace):
             fresh = []
             retained = []
+            candidates = {
+                ("PMID:" + str(c["pmid"]) if c.get("pmid") else "arxiv:" + str(c.get("arxiv_id"))): c
+                for c in attempt_trace.get("candidates", [])
+            }
             for doc in found:
                 key = hashlib.sha256((str(doc.metadata.get("doc_id") or doc.metadata.get("url")) + doc.page_content).encode()).hexdigest()
                 if key not in screened:
                     fresh.append((key, doc))
-                elif screened[key] is not None:
-                    doc.metadata.update(screened[key])
-                    retained.append(doc)
+                else:
+                    candidates.get(doc.metadata.get("doc_id"), {}).update(previous_decisions[key], screen_cache_hit=True)
+                    if screened[key] is not None:
+                        doc.metadata.update(screened[key])
+                        retained.append(doc)
             if fresh:
                 accepted = await screen([doc for _, doc in fresh], research_question=research_question, diagnostics=attempt_trace)
                 accepted_ids = {id(doc) for doc in accepted}
                 for key, doc in fresh:
                     screened[key] = dict(doc.metadata) if id(doc) in accepted_ids else None
+                    previous_decisions[key] = {field: value for field, value in candidates.get(doc.metadata.get("doc_id"), {}).items()
+                                               if field.startswith(("decision", "relevance_")) or field == "evidence_role"}
                 retained.extend(accepted)
             attempt_trace["screen_cache_hits"] = len(found) - len(fresh)
             return retained
@@ -917,9 +963,17 @@ class MinerService:
             seen_queries.add(search_term)
             attempt_trace = {"attempt": attempt_number, "strategy": strategy, "search_term": search_term}
             trace["attempts"].append(attempt_trace)
-            if not query_is_valid(search_term, anchors):
+            valid = structurally_valid(search_term, source) if local else query_is_valid(search_term, anchors)
+            if not valid:
                 attempt_trace.update({"decision": "blocked_missing_required_anchor", "indexed_count": 0})
                 return []
+            cache_key = (source, search_term, research_question, limit)
+            if completed_searches is not None and cache_key in completed_searches:
+                previous, docs, original_subquery = completed_searches[cache_key]
+                attempt_trace.update(deepcopy(previous), attempt=attempt_number, strategy=strategy,
+                                     reused_search=True, reused_from_subquery=original_subquery,
+                                     fetch_duration_seconds=0.0, screen_duration_seconds=0.0)
+                return deepcopy(docs)
             async def timed(label, operation):
                 started = time.monotonic()
                 try:
@@ -936,7 +990,8 @@ class MinerService:
                     _entrez_request_context.deadline = fetch_deadline
                     try:
                         return cls.mine_pubmed(query, limit, anchor_query=research_question,
-                                               diagnostics=attempt_trace, search_term_override=search_term)
+                                               diagnostics=attempt_trace, search_term_override=search_term,
+                                               **({"scoped_search": True} if local else {}))
                     finally:
                         if hasattr(_entrez_request_context, "deadline"):
                             del _entrez_request_context.deadline
@@ -952,17 +1007,30 @@ class MinerService:
                 if found:
                     found = await timed("screen_duration_seconds", screen_once(found, cls._screen_arxiv_documents, attempt_trace))
             attempt_trace["decision"] = "accepted_sources" if found else "no_accepted_sources"
+            if completed_searches is not None and not attempt_trace.get("errors") and not any(
+                c.get("decision") == "screening_failed_not_indexed" for c in attempt_trace.get("candidates", [])
+            ):
+                completed_searches[cache_key] = (deepcopy(attempt_trace), deepcopy(found), query)
             return found
 
         builder = build_pubmed_query if source == "pubmed" else build_arxiv_query
         raw_results: list[Document] = []
         ladder_stopped = False
         deterministic_queries = [builder(anchors, broad=False), builder(anchors, broad=True), builder(anchors, broad=True, relaxed=True)]
-        if source == "pubmed" and cls._requires_direct_clinical_evidence(research_question):
+        if local:
+            deterministic_queries = [local["scoped"], local["relaxed"]]
+        elif source == "pubmed" and cls._requires_direct_clinical_evidence(research_question):
             clinical_filter = '("Clinical Trial"[pt] OR "Randomized Controlled Trial"[pt] OR "Observational Study"[pt] OR "Clinical Study"[pt] OR "Systematic Review"[pt] OR "Meta-Analysis"[pt])'
             deterministic_queries[0] = f"{deterministic_queries[0]} AND {clinical_filter}"
         for attempt_number, search_term in enumerate(dict.fromkeys(deterministic_queries), start=1):
-            raw_results = await search_once(search_term, attempt_number, "deterministic_precise" if attempt_number == 1 else "deterministic_broad")
+            strategy = ("scoped" if attempt_number == 1 else "scoped_relaxed") if local else (
+                "deterministic_precise" if attempt_number == 1 else "deterministic_broad")
+            raw_results = await search_once(search_term, attempt_number, strategy)
+            attempt = trace["attempts"][-1]
+            attempt["retrieval_result"] = ("returned_records" if attempt.get("returned_count") else
+                                           "source_error" if attempt.get("external_unavailable") else
+                                           "validation_failed" if not attempt.get("search_term") or
+                                           attempt.get("decision") == "blocked_missing_required_anchor" else "zero_results")
             if raw_results:
                 break
             if trace["attempts"][-1].get("external_unavailable"):
@@ -1989,8 +2057,29 @@ ANSWER LINES:
 
 # --- Updated Models ---
 
+PONYTAIL_V3 = """
+Create an effective research plan.
+
+Generate 1-4 complementary search-friendly sub-queries.
+Scientific claims require academic evidence.
+Extract entities verbatim from the original question only.
+
+Question: {question}
+
+{format_instructions}
+"""
+
+
 class Orchestrator:
-    def __init__(self, vector_service, research_agent, llm='gemini', max_plan_steps: int = 2, papers_per_source: int = 3, progress_callback=None):
+    planner_variant = "original"
+    query_strategy = "original"
+
+    def __init__(self, vector_service, research_agent, llm='gemini', max_plan_steps: int = 2, papers_per_source: int = 3,
+                 progress_callback=None, *, planner_variant="original", query_strategy="original"):
+        if planner_variant not in {"original", "ponytail_v3"} or query_strategy not in {"original", "scoped"}:
+            raise ValueError("unknown planning or mining configuration")
+        self.planner_variant = planner_variant
+        self.query_strategy = query_strategy
         self.vs = vector_service
         self.ra = research_agent
         self.max_plan_steps = max_plan_steps
@@ -2079,6 +2168,8 @@ class Orchestrator:
             {format_instructions}
         """) #[edit]
 
+        if self.planner_variant == "ponytail_v3":
+            prompt = ChatPromptTemplate.from_template(PONYTAIL_V3)
         try:
             result = await ainvoke_with_fallback(
                 "orchestrator",
@@ -2090,6 +2181,8 @@ class Orchestrator:
                 },
             )
             parsed_plan = QueryPlan(**result)
+            if self.planner_variant == "ponytail_v3" and any(entity.text not in question for entity in parsed_plan.entities):
+                raise ValueError("experimental planner returned a non-verbatim explicit entity")
             return QueryPlan(plan=parsed_plan.plan[:self.max_plan_steps], entities=parsed_plan.entities)
         except Exception as e:
             print(f"Planning failed: {e}. Refusing to silently downgrade to internal knowledge.")
@@ -2112,6 +2205,7 @@ class Orchestrator:
             is only between proposed sub-queries. For a simple question, one aligned sub-query is valid.
 
             Sub-Query: {sub_query}
+            Other proposed sub-queries (excluding this occurrence): {siblings}
 
             {format_instructions}
         """) #[edit]
@@ -2124,10 +2218,11 @@ class Orchestrator:
                 {
                     "original_query": original_query,
                     "sub_query": step.query,
+                    "siblings": json.dumps([other.query for j, other in enumerate(plan.plan) if j != i]),
                     "format_instructions": self.review_parser.get_format_instructions()
                 },
             )
-            for step in plan.plan
+            for i, step in enumerate(plan.plan)
         ]
 
         evaluations = await asyncio.gather(*tasks)
@@ -2224,6 +2319,8 @@ class Orchestrator:
 
     @staticmethod
     def _trace_outcome(trace: dict) -> str:
+        if trace.get("formulation_error"):
+            return "query_formulation_failed"
         if int(trace.get("indexed_count", 0)) > 0:
             return "accepted_sources"
         if trace.get("external_unavailable"):
@@ -2273,6 +2370,10 @@ class Orchestrator:
         self.last_pubmed_inspector = pubmed_inspector
         self.last_arxiv_inspector = arxiv_inspector
         limit = limit or self.papers_per_source
+        mining_options = {"entity_hints": plan.entities} if plan.entities else {}
+        if self.query_strategy != "original":
+            mining_options["query_strategy"] = self.query_strategy
+            mining_options["completed_searches"] = {}
         for step in plan.plan:
             if step.source_type == "internal_knowledge": #[new]
                 logger.debug("research_pipeline_step")
@@ -2293,13 +2394,13 @@ class Orchestrator:
                     pubmed_traces[index] = trace
                     pending.append(MinerService.mine(step.query, source=source, limit=limit, anchor_query=anchor_query,
                                                      diagnostics=trace, allow_source_cache=allow_source_cache,
-                                                     **({"entity_hints":plan.entities} if plan.entities else {})))
+                                                     **mining_options))
                 elif source == "arxiv":
                     trace = {"subquery": step.query, "anchor_query": anchor_query}
                     arxiv_traces[index] = trace
                     pending.append(MinerService.mine(step.query, source=source, limit=limit, anchor_query=anchor_query,
                                                      diagnostics=trace, allow_source_cache=allow_source_cache,
-                                                     **({"entity_hints":plan.entities} if plan.entities else {})))
+                                                     **mining_options))
                 else:
                     pending.append(MinerService.mine(step.query, source=source, limit=limit))
             source_timeout = float(os.getenv("MINING_SOURCE_TIMEOUT_SECONDS", "150"))

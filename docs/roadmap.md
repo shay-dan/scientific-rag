@@ -1337,3 +1337,9 @@ anchors through answer-completeness checks. The required selected-answer regress
 exposed that data-flow gap after the regex-only fix. See the
 [wording correction report](reports/2026-11-26-stage20h-comparison-wording.md).
 No extraction redesign, P2 expansion, inference, merge or deployment.
+
+### Planning and mining study · 2026-12-01
+
+Stage 20H from PR #34 is complete at `349c5b3883137de4c1a7ec143f0683ee49bcd4f9`. Main CI and Security succeeded. The new study used that commit as its control. [CI](https://github.com/shay-dan/scientific-rag/actions/runs/45718106194) · [Security](https://github.com/shay-dan/scientific-rag/actions/runs/45718106227)
+
+The owner-authorized study on `research/planning-mining-v3` has reached finished mining and is awaiting owner review locally. Three frozen plans supplied ten search directions. Public-source retrieval and a recorded-response replay exercised both mining adapters. Mixed relevance results support retaining an opt-in compiler. See the [experiment report](../cost-aware-pipeline/evaluation/planning-mining-2026-12-01/report.md) for retrieval allowances, document judgments, test results and limitations.
