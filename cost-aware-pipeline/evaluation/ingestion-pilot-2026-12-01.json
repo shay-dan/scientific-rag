@@ -1,0 +1,529 @@
+{
+  "study": "reporting-guidelines-pilot",
+  "manifest_sha256": "c317593a4479cc7e98a35c9e8c8cc58a993dca1823a723c6ed8e5dcc162a76f8",
+  "embedding_requests": 0,
+  "papers": [
+    {
+      "id": "PMID:19621072",
+      "status": "full_text",
+      "version": null,
+      "license": "cc by",
+      "failure": null,
+      "metadata_sha256": "74490bd41106e448034274a97f1bc465070c5e2ec21f8846dd4b264f27b1e868",
+      "full_sha256": "bd2a9d157ec0a10ddbe3bb9b2e9a32790f87bb92c1d812fcfad0df8258f0126e",
+      "acquired": "2026-12-01T22:42:57.642822+02:00",
+      "coverage": [
+        {
+          "arm": "F0",
+          "characters": 6948,
+          "probes": 57,
+          "retained": 10
+        },
+        {
+          "arm": "F1",
+          "characters": 0,
+          "probes": 57,
+          "retained": 0
+        },
+        {
+          "arm": "F2",
+          "characters": 18641,
+          "probes": 57,
+          "retained": 19
+        },
+        {
+          "arm": "F3",
+          "characters": 25564,
+          "probes": 57,
+          "retained": 57
+        }
+      ],
+      "chunks": [
+        {
+          "arm": "C0",
+          "parents": 20,
+          "children": 78,
+          "seconds": 0.020626088953576982,
+          "representation_tokens": {
+            "E0": 5637,
+            "E1": 6105,
+            "E2": 7197,
+            "E3": 7684,
+            "E4": 8776,
+            "E5": 18715
+          },
+          "retained_probes": 57
+        },
+        {
+          "arm": "C2",
+          "parents": 10,
+          "children": 10,
+          "seconds": 0.007989587029442191,
+          "representation_tokens": {
+            "E0": 4842,
+            "E1": 4902,
+            "E2": 5042,
+            "E3": 5234,
+            "E4": 5374,
+            "E5": 6684
+          },
+          "retained_probes": 57
+        },
+        {
+          "arm": "C3",
+          "parents": 6,
+          "children": 25,
+          "seconds": 0.030780015978962183,
+          "representation_tokens": {
+            "E0": 4842,
+            "E1": 4992,
+            "E2": 5342,
+            "E3": 5551,
+            "E4": 5901,
+            "E5": 9149
+          },
+          "retained_probes": 57
+        },
+        {
+          "arm": "C5",
+          "parents": 16,
+          "children": 30,
+          "seconds": 0.03235629200935364,
+          "representation_tokens": {
+            "E0": 4842,
+            "E1": 5022,
+            "E2": 5442,
+            "E3": 5654,
+            "E4": 6074,
+            "E5": 9725
+          },
+          "retained_probes": 57
+        }
+      ],
+      "parse_seconds": 4.547623917926103,
+      "block_counts": {
+        "caption": 3,
+        "paragraph": 28,
+        "table_cell": 121,
+        "table_header": 9,
+        "text": 2
+      }
+    },
+    {
+      "id": "PMID:33781993",
+      "status": "full_text",
+      "version": null,
+      "license": "cc by",
+      "failure": null,
+      "metadata_sha256": "4e5e747cdd0bc46e590c48ed6e22f3eec9f33c1b89f6a219a63cdf5b2ef57219",
+      "full_sha256": "c056a0fdb0cbb76eead718d7ee16981bc21e1db7e535d5261b83f31e7b66eb37",
+      "acquired": "2026-12-01T22:43:02.674204+02:00",
+      "coverage": [
+        {
+          "arm": "F0",
+          "characters": 4394,
+          "probes": 342,
+          "retained": 5
+        },
+        {
+          "arm": "F1",
+          "characters": 0,
+          "probes": 342,
+          "retained": 0
+        },
+        {
+          "arm": "F2",
+          "characters": 152014,
+          "probes": 342,
+          "retained": 212
+        },
+        {
+          "arm": "F3",
+          "characters": 159790,
+          "probes": 342,
+          "retained": 342
+        }
+      ],
+      "chunks": [
+        {
+          "arm": "C0",
+          "parents": 134,
+          "children": 492,
+          "seconds": 0.09473741496913135,
+          "representation_tokens": {
+            "E0": 32267,
+            "E1": 35219,
+            "E2": 42107,
+            "E3": 59940,
+            "E4": 65844,
+            "E5": 128302
+          },
+          "retained_probes": 342
+        },
+        {
+          "arm": "C2",
+          "parents": 57,
+          "children": 57,
+          "seconds": 0.07119820197112858,
+          "representation_tokens": {
+            "E0": 29172,
+            "E1": 29514,
+            "E2": 30312,
+            "E3": 36360,
+            "E4": 37044,
+            "E5": 44511
+          },
+          "retained_probes": 342
+        },
+        {
+          "arm": "C3",
+          "parents": 31,
+          "children": 155,
+          "seconds": 0.14122447499539703,
+          "representation_tokens": {
+            "E0": 29172,
+            "E1": 30102,
+            "E2": 32272,
+            "E3": 39914,
+            "E4": 41774,
+            "E5": 62079
+          },
+          "retained_probes": 342
+        },
+        {
+          "arm": "C5",
+          "parents": 118,
+          "children": 183,
+          "seconds": 0.12031125405337662,
+          "representation_tokens": {
+            "E0": 29172,
+            "E1": 30270,
+            "E2": 32832,
+            "E3": 39274,
+            "E4": 41470,
+            "E5": 63869
+          },
+          "retained_probes": 342
+        }
+      ],
+      "parse_seconds": 0.39524166798219085,
+      "block_counts": {
+        "caption": 55,
+        "paragraph": 425,
+        "table_cell": 223,
+        "table_footnote": 1,
+        "table_header": 27
+      }
+    },
+    {
+      "id": "PMID:33782057",
+      "status": "full_text",
+      "version": "1",
+      "license": "cc by",
+      "failure": null,
+      "metadata_sha256": "8190dde8953fcb57a558549b13da931a203aff51f486a3ad0b6d6277e864c213",
+      "full_sha256": "c5e3b4a1892f0cb97ea0360d5e5b4b51ab4ea8b4e8ddabe7b441b5d464f18758",
+      "acquired": "2026-12-01T22:43:23.647348+02:00",
+      "coverage": [
+        {
+          "arm": "F0",
+          "characters": 7605,
+          "probes": 94,
+          "retained": 9
+        },
+        {
+          "arm": "F1",
+          "characters": 0,
+          "probes": 94,
+          "retained": 0
+        },
+        {
+          "arm": "F2",
+          "characters": 21264,
+          "probes": 94,
+          "retained": 32
+        },
+        {
+          "arm": "F3",
+          "characters": 30531,
+          "probes": 94,
+          "retained": 94
+        }
+      ],
+      "chunks": [
+        {
+          "arm": "C0",
+          "parents": 16,
+          "children": 92,
+          "seconds": 0.030229954980313778,
+          "representation_tokens": {
+            "E0": 6074,
+            "E1": 6626,
+            "E2": 7730,
+            "E3": 8520,
+            "E4": 9900,
+            "E5": 21897
+          },
+          "retained_probes": 94
+        },
+        {
+          "arm": "C2",
+          "parents": 11,
+          "children": 11,
+          "seconds": 0.010744391940534115,
+          "representation_tokens": {
+            "E0": 5353,
+            "E1": 5419,
+            "E2": 5551,
+            "E3": 5672,
+            "E4": 5837,
+            "E5": 7278
+          },
+          "retained_probes": 94
+        },
+        {
+          "arm": "C3",
+          "parents": 6,
+          "children": 30,
+          "seconds": 0.033480916055850685,
+          "representation_tokens": {
+            "E0": 5353,
+            "E1": 5533,
+            "E2": 5893,
+            "E3": 6150,
+            "E4": 6600,
+            "E5": 10530
+          },
+          "retained_probes": 94
+        },
+        {
+          "arm": "C5",
+          "parents": 8,
+          "children": 30,
+          "seconds": 0.02318667306099087,
+          "representation_tokens": {
+            "E0": 5353,
+            "E1": 5533,
+            "E2": 5893,
+            "E3": 6139,
+            "E4": 6589,
+            "E5": 10464
+          },
+          "retained_probes": 94
+        }
+      ],
+      "parse_seconds": 0.05721685104072094,
+      "block_counts": {
+        "caption": 6,
+        "paragraph": 38,
+        "table_cell": 160,
+        "table_footnote": 1,
+        "table_header": 7
+      }
+    },
+    {
+      "id": "arxiv:1706.03762v7",
+      "status": "abstract_only",
+      "version": "1706.03762v7",
+      "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+      "failure": "no verified reusable arXiv full-text license",
+      "metadata_sha256": "5d8311b2ad2f9d4845f8291c68329c7dcf0853f1167fa517ad87b5adb3e18f15",
+      "full_sha256": null,
+      "acquired": "2026-12-01T22:43:40.177802+02:00",
+      "coverage": [
+        {
+          "arm": "F0",
+          "characters": 1154,
+          "probes": 1,
+          "retained": 1
+        },
+        {
+          "arm": "F1",
+          "characters": 1154,
+          "probes": 1,
+          "retained": 1
+        },
+        {
+          "arm": "F2",
+          "characters": 1154,
+          "probes": 1,
+          "retained": 1
+        },
+        {
+          "arm": "F3",
+          "characters": 1154,
+          "probes": 1,
+          "retained": 1
+        }
+      ],
+      "chunks": [
+        {
+          "arm": "C0",
+          "parents": 1,
+          "children": 3,
+          "seconds": 0.000546760973520577,
+          "representation_tokens": {
+            "E0": 232,
+            "E1": 250,
+            "E2": 262,
+            "E3": 271,
+            "E4": 286,
+            "E5": 679
+          },
+          "retained_probes": 1
+        },
+        {
+          "arm": "C2",
+          "parents": 1,
+          "children": 1,
+          "seconds": 0.00017791998106986284,
+          "representation_tokens": {
+            "E0": 204,
+            "E1": 210,
+            "E2": 214,
+            "E3": 217,
+            "E4": 222,
+            "E5": 353
+          },
+          "retained_probes": 1
+        },
+        {
+          "arm": "C3",
+          "parents": 1,
+          "children": 1,
+          "seconds": 0.0006933769909664989,
+          "representation_tokens": {
+            "E0": 204,
+            "E1": 210,
+            "E2": 214,
+            "E3": 217,
+            "E4": 222,
+            "E5": 353
+          },
+          "retained_probes": 1
+        },
+        {
+          "arm": "C5",
+          "parents": 1,
+          "children": 1,
+          "seconds": 0.0006018669810146093,
+          "representation_tokens": {
+            "E0": 204,
+            "E1": 210,
+            "E2": 214,
+            "E3": 217,
+            "E4": 222,
+            "E5": 353
+          },
+          "retained_probes": 1
+        }
+      ],
+      "parse_seconds": 0.061633539968170226,
+      "block_counts": {
+        "abstract": 1
+      }
+    },
+    {
+      "id": "arxiv:2407.21783v3",
+      "status": "abstract_only",
+      "version": "2407.21783v3",
+      "license": "http://arxiv.org/licenses/nonexclusive-distrib/1.0/",
+      "failure": "no verified reusable arXiv full-text license",
+      "metadata_sha256": "8da85e3f625b5aedfcb85c248c92ffd4aa16ecb3fa4d922d623e7ca03bde1588",
+      "full_sha256": null,
+      "acquired": "2026-12-01T22:43:43.278108+02:00",
+      "coverage": [
+        {
+          "arm": "F0",
+          "characters": 1093,
+          "probes": 1,
+          "retained": 1
+        },
+        {
+          "arm": "F1",
+          "characters": 1093,
+          "probes": 1,
+          "retained": 1
+        },
+        {
+          "arm": "F2",
+          "characters": 1093,
+          "probes": 1,
+          "retained": 1
+        },
+        {
+          "arm": "F3",
+          "characters": 1093,
+          "probes": 1,
+          "retained": 1
+        }
+      ],
+      "chunks": [
+        {
+          "arm": "C0",
+          "parents": 1,
+          "children": 3,
+          "seconds": 0.00046385196037590504,
+          "representation_tokens": {
+            "E0": 223,
+            "E1": 241,
+            "E2": 256,
+            "E3": 265,
+            "E4": 280,
+            "E5": 673
+          },
+          "retained_probes": 1
+        },
+        {
+          "arm": "C2",
+          "parents": 1,
+          "children": 1,
+          "seconds": 0.00019822199828922749,
+          "representation_tokens": {
+            "E0": 202,
+            "E1": 208,
+            "E2": 213,
+            "E3": 216,
+            "E4": 221,
+            "E5": 352
+          },
+          "retained_probes": 1
+        },
+        {
+          "arm": "C3",
+          "parents": 1,
+          "children": 1,
+          "seconds": 0.0006270690355449915,
+          "representation_tokens": {
+            "E0": 202,
+            "E1": 208,
+            "E2": 213,
+            "E3": 216,
+            "E4": 221,
+            "E5": 352
+          },
+          "retained_probes": 1
+        },
+        {
+          "arm": "C5",
+          "parents": 1,
+          "children": 1,
+          "seconds": 0.0005652629770338535,
+          "representation_tokens": {
+            "E0": 202,
+            "E1": 208,
+            "E2": 213,
+            "E3": 216,
+            "E4": 221,
+            "E5": 352
+          },
+          "retained_probes": 1
+        }
+      ],
+      "parse_seconds": 0.04486487898975611,
+      "block_counts": {
+        "abstract": 1
+      }
+    }
+  ]
+}
