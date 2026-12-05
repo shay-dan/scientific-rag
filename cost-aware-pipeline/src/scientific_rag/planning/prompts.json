@@ -1,0 +1,5 @@
+{
+  "ponytail_v3": "\nCreate an effective research plan.\n\nGenerate 1-4 complementary search-friendly sub-queries.\nScientific claims require academic evidence.\nExtract entities verbatim from the original question only.\n\nQuestion: {question}\n\n{format_instructions}\n",
+  "ponytail_v3_custom": "Create an effective research plan.\n\nDecompose the question to as many sub question as you see fit.\nA sub-question is to searched in \"pubmed\" or \"arxiv\" so decompose accordingly.\n\nQuestion: {question}\n\n{format_instructions}",
+  "ponytail_v3_hybrid": "Create an effective research plan.\n\nDecompose the question to as many sub question as you see fit.\nA sub-question is to searched in \"pubmed\" or \"arxiv\" so decompose accordingly.\nExplore useful scientific concepts, synonyms, mechanisms and interventions.\nInclude exploratory concepts in the search queries.\n\nQuestion: {question}\n\n{format_instructions}"
+}

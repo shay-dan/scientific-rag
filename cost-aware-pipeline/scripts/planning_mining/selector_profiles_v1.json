@@ -1,0 +1,181 @@
+{
+  "38872d8f188a9d344e14669c64d12e2ddc97a05ec9e014b7e85f7bdbb6b0b323": {
+    "anchors": {
+      "gout": [
+        "gout",
+        "gouty arthritis"
+      ]
+    },
+    "arms": {},
+    "domain": "medical",
+    "facets": {
+      "broad discovery": [
+        "systematic review natural",
+        "natural remedies",
+        "natural interventions",
+        "herbal treatments",
+        "dietary interventions",
+        "herbal supplements",
+        "natural products"
+      ],
+      "clinical efficacy": [
+        "clinical trial",
+        "randomized",
+        "gout flare",
+        "gout attack",
+        "clinical efficacy",
+        "clinical evidence",
+        "clinical outcomes",
+        "clinical studies"
+      ],
+      "safety": [
+        "safety",
+        "adverse",
+        "drug interaction",
+        "toxicity"
+      ],
+      "mechanism": [
+        "mechanism",
+        "xanthine oxidase",
+        "in vitro",
+        "pharmacological"
+      ]
+    },
+    "facet_weights": {
+      "broad discovery": 2,
+      "clinical efficacy": 3,
+      "safety": 2,
+      "mechanism": 0.5
+    }
+  },
+  "48d2dd164a0cd85537853e90cfd5e37b3252d52c330373553fc4c64183bc4577": {
+    "anchors": {
+      "DLBCL": [
+        "diffuse large b cell lymphoma",
+        "dlbcl"
+      ]
+    },
+    "arms": {
+      "CAR-T": [
+        "car t",
+        "chimeric antigen receptor",
+        "axi cel",
+        "tisa cel",
+        "axicabtagene",
+        "tisagenlecleucel"
+      ],
+      "bispecific": [
+        "bispecific",
+        "glofitamab",
+        "epcoritamab",
+        "mosunetuzumab"
+      ]
+    },
+    "domain": "medical",
+    "facets": {
+      "efficacy": [
+        "efficacy",
+        "effectiveness",
+        "response rate",
+        "survival",
+        "remission",
+        "outcomes"
+      ],
+      "comparison": [
+        "comparative",
+        "head to head",
+        "comparison",
+        "versus",
+        "network meta analysis",
+        "indirect comparison"
+      ],
+      "safety": [
+        "safety",
+        "adverse",
+        "toxicity",
+        "neurotoxicity",
+        "cytokine release"
+      ],
+      "real world": [
+        "real world",
+        "observational",
+        "retrospective"
+      ]
+    },
+    "facet_weights": {
+      "efficacy": 3,
+      "comparison": 3,
+      "safety": 2,
+      "real world": 1
+    }
+  },
+  "bc0be58868a43a3a9b622ba1d56e82a7607b8ad69ce044ba18947c745cb6c0e7": {
+    "anchors": {
+      "LLM": [
+        "large language model",
+        "llm",
+        "language model",
+        "gpt"
+      ],
+      "hallucination/factuality": [
+        "hallucination",
+        "factuality",
+        "factual",
+        "truthfulness",
+        "fact verification",
+        "factual consistency"
+      ]
+    },
+    "arms": {},
+    "domain": "technical",
+    "facets": {
+      "survey": [
+        "survey",
+        "review",
+        "taxonomy",
+        "overview"
+      ],
+      "retrieval/grounding": [
+        "rag",
+        "retrieval augmented",
+        "knowledge grounding",
+        "knowledge graph",
+        "tool use"
+      ],
+      "training": [
+        "rlhf",
+        "human feedback",
+        "fine tuning",
+        "instruction tuning",
+        "training",
+        "alignment"
+      ],
+      "inference": [
+        "prompt",
+        "decoding",
+        "self consistency",
+        "chain of thought"
+      ],
+      "verification": [
+        "verification",
+        "fact checking",
+        "self checking",
+        "post hoc"
+      ],
+      "evaluation": [
+        "benchmark",
+        "metric",
+        "evaluation",
+        "detection"
+      ]
+    },
+    "facet_weights": {
+      "survey": 2,
+      "retrieval/grounding": 2,
+      "training": 2,
+      "inference": 2,
+      "verification": 2,
+      "evaluation": 1
+    }
+  }
+}
