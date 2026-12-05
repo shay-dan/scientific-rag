@@ -22,6 +22,11 @@ Operating rules for agents are in [`AGENTS.md`](../AGENTS.md). History, complete
 
 ## Stage status
 
+The separately authorized **Agent A research Stage 1B** is on its isolated local planning
+branch for owner review. Its [research interface and configuration](../cost-aware-pipeline/docs/stage1b-planning.md)
+preserve the Original production planner. The [offline acceptance report](../cost-aware-pipeline/evaluation/stage1b-planning-2026-12-05.md)
+records the frozen replay and compatibility checks. Production migration and retrieval evaluation require separate decisions.
+
 | Stage | Title | Status | Depends on |
 |---|---|---|---|
 | R0 | Reproduce the development baseline | complete (2026-11-11) | — |
@@ -1157,6 +1162,7 @@ load evidence; large synthetic evaluation sets presented as gold data.
 
 | Date | Decision | Evidence / reason |
 |---|---|---|
+| 2026-12-05 | Consolidate Agent A planning on its local research branch. Use S2, component salvage, caps of 12/4 and first-four as provisional research defaults. | Frozen campaigns reproduce 135 selector views and 34 ordered plans. The Original control and production S0 remain available. See the [Stage 1B acceptance report](../cost-aware-pipeline/evaluation/stage1b-planning-2026-12-05.md). |
 | 2026-11-21 | Mark Stage 20D complete (`ff8954e`) and record the terminal Stage 20F v1 stop. Put Stage 20G in review: consolidated opt-in routing/recovery policy, v2 E2E protocol with a capped same-model fallback, scoped stops and a single-command operator workflow; R9 four-arm plan. | E001 refusal was local admission (estimate over-reserved output by 1,000 tokens; no window wait; single route). Production defaults, prompts, schemas and the R7D contract are unchanged; worst-case modeled reservation unchanged at $0.81632; no live calls. |
 | 2026-11-20 | Mark R7D-C complete (PR #25, `e025a3d`); put R7D-D in review. Add a synthetic live configuration acceptance harness (low reasoning, 2,000 vs 3,000 completion tokens, v15/v16, 3 fictional scenarios, at most 26 requests) with a separate acceptance program ledger, exact authorization binding and predeclared selection rules. Extract the benchmark runner's guarded execution into a shared class without behaviour change. Review corrections: fail-closed restoration on continuation, frozen reference hash, report bindings, honest predicate scoring, a pinned matrix and a hardened Windows runbook. | PR #25 post-merge evidence: 1,011 tests (0 failures, 58 skipped), 57/57 integration, legacy 13/13, provenance, migrations, `/healthz`, Security green. The frozen R7D benchmark, its references, prompts, answer schemas, production defaults and the 80-call/$1.50 ceilings are unchanged; no live call is made in this stage. |
 | 2026-11-18 | Mark R7D-B execution-safety correction complete (PR #24, `796e0d2`); put R7D-C in review. Bind reasoning effort and a predeclared completion-budget policy in config v2. Classify provider failures by status, error code and one narrow truncation check, with sanitized diagnostics. Score confirmed truncation only under the predeclared policy, keeping its reservation. Carry cumulative benchmark-program accounting in a private ledger so a fresh checkpoint cannot reset the ceilings. Refuse the one-shot `paid-run`. | D002 truncation and the external carry-forward accounting were observed in owner runs. PR #24 post-merge evidence: 926 tests (0 failures, 58 skipped), 57/57 integration, legacy 13/13, provenance, migrations, `/healthz`, Security green. Prompts, answer schemas, validators, retrieval, production defaults and the 80-call/$1.50 ceilings are unchanged; per-campaign recovery and the live acceptance harness are deferred. |
