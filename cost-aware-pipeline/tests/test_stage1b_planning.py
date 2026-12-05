@@ -2,6 +2,7 @@
 import asyncio
 from copy import deepcopy
 import csv
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -193,6 +194,9 @@ class FrozenCampaignTests(unittest.TestCase):
             after = compile_plans(read_json(out / "selector_rows.json"))
             self.assertEqual(after, compile_plans(read_json(evidence / "selector_rows.json")))
             self.assertEqual(len(set(after)), 17)
+            # Independently compiled with source policy + scoped compiler at 680e84b.
+            self.assertEqual(hashlib.sha256(json.dumps(after).encode()).hexdigest(),
+                             "3f1da328f13078d24c7b7f66818e78a46ec5aa42fdbf168bf417eb921c2fc2f2")
 
     def test_v2_version_and_checkpoint_identity(self):
         source = Path(os.environ["STAGE1B_HANDOFF"]) / "evidence" / f"planner_configuration_{FULL}.json"

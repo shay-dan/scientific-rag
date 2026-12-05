@@ -71,6 +71,8 @@ Each scheduled job gets at most one provider invocation per runner invocation. Q
 
 Raw content, questions, validated steps and audits are **private research data**. Use a local access-controlled directory outside Git. Console output from the replay command contains aggregate results. Provider exception messages, headers and environment variables are excluded from attempt records. The runner refuses recognized credentials in inputs and quarantines credential-bearing output with a digest. Protect and inspect these files before sharing.
 
+For progress logging, pass an optional `on_event` callback to `run_campaign`. It receives request and attempt numbers after each durable write. Finished events also report the number of captured gateway attempts and the charge status. The callback receives neither question text nor model output.
+
 ## Compatibility and rollback
 
 Keep the original Orchestrator entry points to retain deployed behavior. The research API returns a separate selected plan. Use a fresh copy when passing it to the existing mutating source policy. Reserves have no execution path. Rollback consists of discontinuing the research entry point or reverting the local Stage 1B changes. There are no dependency changes, cache invalidations, pipeline-version changes, migrations or deployment steps for this stage.

@@ -41,9 +41,13 @@ class CampaignTests(unittest.IsolatedAsyncioTestCase):
     async def test_disabled_and_duplicate_resume_with_raw_before_projection(self):
         self.assertEqual((await self.go(live=False)).status, "pending")
         self.provider.assert_not_awaited()
+        observed = []
         with patch.object(campaign, "projection", side_effect=RuntimeError("interruption")):
             with self.assertRaises(RuntimeError):
-                await self.go()
+                await self.go(on_event=observed.append)
+        self.assertEqual([e["kind"] for e in observed], ["started", "finished"])
+        self.assertNotIn(self.questions[0].question, json.dumps(observed))
+        self.assertNotIn(self.reply.content, json.dumps(observed))
         self.assertEqual(self.events()[-1]["reply"]["content"], self.reply.content)
         saved = self.store.path.read_bytes()
         result = await self.go()

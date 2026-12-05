@@ -104,7 +104,8 @@ def private_record(reply: Reply) -> dict:
 async def run_campaign(store: CampaignStore, questions: list[Question], config: PlannerConfig,
                        code_version: str, *, provider: Provider | None = None, live: bool = False,
                        retry_ids: frozenset[str] = frozenset(), deadline: float | None = None,
-                       clock: Callable[[], float] = time.monotonic) -> CampaignResult:
+                       clock: Callable[[], float] = time.monotonic,
+                       on_event: Callable[[dict], None] | None = None) -> CampaignResult:
     jobs = schedule(questions, config)
     settings = manifest(jobs, config, code_version)
     if contains_credential(json.dumps(settings)) or any(contains_credential(q.question) for q in questions):
@@ -146,6 +147,8 @@ async def run_campaign(store: CampaignStore, questions: list[Question], config: 
                     events.append({**common, "kind": "started", "charge_status": "unknown"})
                     store.save(settings, events)
                     logical += 1
+                    if on_event:
+                        on_event({"kind": "started", "request": logical, "attempt": n + 1})
                     try:
                         reply = await asyncio.wait_for(provider(job, config), timeout=remaining)
                     except Exception as exc:
@@ -155,6 +158,9 @@ async def run_campaign(store: CampaignStore, questions: list[Question], config: 
                              "charge_status": "unknown" if record["reported_cost"] is None else "provider_reported"}
                     events.append(event)
                     store.save(settings, events)  # Durable raw response before parsing or projection.
+                    if on_event:
+                        on_event({"kind": "finished", "request": logical, "attempt": n + 1,
+                                  "gateway_attempts": len(record["attempts"]), "charge_status": event["charge_status"]})
                     status, views = evaluate(job, config, campaign_id, event)
                     if status in ("quota_pending", "transient_pending"):
                         reason = status
