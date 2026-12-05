@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import tempfile
+from uuid import UUID, uuid4
 
 from scientific_rag.planning.configuration import PlannerConfig, Question
 from scientific_rag.planning.generation import digest, schedule
@@ -63,18 +64,29 @@ class CampaignStore:
             if any(f.name != ".writer.lock" for f in self.directory.iterdir()):
                 raise ValueError("Refusing to initialize over existing campaign files")
             atomic_json(path, manifest)
+            self.campaign_id = uuid4().hex
             self.save(manifest, [])
         if read_json(path) != manifest:
             raise ValueError("Resume manifest mismatch")
         journal = read_json(self.path)
-        if journal.get("version") != 3:
+        if journal.get("version") not in (3, 4):
             raise ValueError("Unsupported campaign journal version")
-        if journal["checksum"] != digest([manifest, journal["events"]]):
+        if journal["version"] == 3:
+            self.campaign_id = digest(manifest)[:32]
+            checksum_input = [manifest, journal["events"]]
+        else:
+            self.campaign_id = journal["campaign_id"]
+            if UUID(self.campaign_id).hex != self.campaign_id:
+                raise ValueError("Invalid campaign identity")
+            checksum_input = [manifest, self.campaign_id, journal["events"]]
+        if journal["checksum"] != digest(checksum_input):
             raise ValueError("Campaign journal checksum mismatch")
         return journal["events"]
 
     def save(self, manifest: dict, events: list) -> None:
-        atomic_json(self.path, {"version": 3, "events": events, "checksum": digest([manifest, events])})
+        atomic_json(self.path, {"version": 4, "campaign_id": self.campaign_id,
+                               "configuration_fingerprint": digest(manifest), "events": events,
+                               "checksum": digest([manifest, self.campaign_id, events])})
 
     def export(self, rows: list) -> None:
         atomic_json(self.directory / "results.json", rows)

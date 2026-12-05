@@ -75,4 +75,43 @@ For progress logging, pass an optional `on_event` callback to `run_campaign`. It
 
 ## Compatibility and rollback
 
+Stage 1B-R adds journal version 4 with a persistent random campaign UUID and a separate
+configuration fingerprint. Identity and attempts share one atomic checksum-protected record.
+Existing v3 journals retain their original configuration-derived ID on resume. Their
+pre-existing collisions cannot be resolved from settings alone. Keep each old campaign
+directory as an independent archive and investigate conflicting aggregation keys.
+Any subsequent write upgrades that journal to v4 while preserving its ID and event history.
+New campaign UUIDs enter the canonical selector row identity. Conflicting duplicate
+campaign/row keys are rejected during aggregation.
+
+The v2 flat and v3 nested configuration readers preserve expansion metadata in selector
+exports. New result rows include prompt hashes, parsed input, strict validation audits and
+measured duration. Missing durations on older cached records remain null.
+
+Accounting exposes logical invocations, total trace records, skipped records, observed
+non-skipped attempts, incomplete traces and requests with unknown charges. Observed
+attempts cannot establish physical transmission or billing. Nonfinite cost and telemetry
+become null. Invalid JSON constants and malformed content blocks produce terminal parser
+errors, and completed raw responses remain replayable without another call. Recognized
+credentials anywhere in a provider reply quarantine the reply before persistence.
+
+For an uploaded source archive, set `STAGE1B_SOURCE_REVISION` to the full verified commit
+associated with the archive. This is an owner-supplied provenance assertion. The helper
+validates its format. A checkout can resolve HEAD directly. Active notebooks use
+`STAGE1B_LOCAL_CHECKPOINT` (default `/tmp/stage1b-campaign`) for the journal, even when
+Drive is mounted. After the runner returns and releases its lock, copy the entire directory
+to a new private persistent backup. Restore the complete backup to local storage before
+resuming with the same questions and settings. A copied journal retains the same campaign
+identity and represents a resume. Start with a new empty directory for an independent run.
+
+`schedule_summary(questions, config)` reports logical generation and projection counts
+without invoking a provider. The absolute lifetime budget includes explicit retries.
+Increasing it on resume is rejected. Exhausted campaigns can be replayed and exported.
+Additional spending requires a separately approved campaign and allowance. No automated
+budget amendment is provided.
+
+Historical strict validation uses the notebook's Pydantic coercions before strict final
+validation. For example, a valid priority string may normalize to an integer. Raw-type
+strictness would require a separately versioned experiment.
+
 Keep the original Orchestrator entry points to retain deployed behavior. The research API returns a separate selected plan. Use a fresh copy when passing it to the existing mutating source policy. Reserves have no execution path. Rollback consists of discontinuing the research entry point or reverting the local Stage 1B changes. There are no dependency changes, cache invalidations, pipeline-version changes, migrations or deployment steps for this stage.

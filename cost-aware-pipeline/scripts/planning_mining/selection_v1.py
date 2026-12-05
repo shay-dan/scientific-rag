@@ -132,7 +132,14 @@ def replay_selectors(rows, configs, limit=4, selectors=SELECTORS, schemas=("s0",
     if not 1 <= limit <= 12:
         raise ValueError("Bad execution cap")
     output, skipped = [], []
+    seen = {}
     for row in rows:
+        key = (row["campaign_id"], row["id"])
+        if key in seen:
+            if seen[key] != row:
+                raise ValueError("Conflicting campaign row identity")
+            continue
+        seen[key] = row
         if campaign_ids is not None and row["campaign_id"] not in campaign_ids or row["schema"] not in schemas:
             continue
         pool = row.get("candidate_steps")
@@ -164,9 +171,19 @@ def replay_selectors(rows, configs, limit=4, selectors=SELECTORS, schemas=("s0",
                 variant=f'{row["variant"]}__{method}', provenance="offline_selector_replay", status="ok",
                 response=response, schema_response=rich, reserve_steps=reserve, candidate_steps=deepcopy(pool),
                 selected_indices=[x["index"] for x in chosen], steps=len(chosen),
-                expansion=configs.get(row["campaign_id"], {}).get("allow_candidate_expansion"),
+                expansion=normalize_configuration(configs.get(row["campaign_id"], {})).get("allow_candidate_expansion"),
                 selector=method, actual_selector=actual, execution_cap=limit, profile_kind=profile_kind,
                 metrics=metrics, heuristic_score=score_metrics(metrics), ordered_plan_id=stable_id([question, response]),
                 blind_id=stable_id([question, unordered, response["entities"]]),
             ))
     return output, skipped
+
+
+def normalize_configuration(record):
+    """Read flat notebook v2 and settings-nested v3 without inventing missing facts."""
+    version = record.get("checkpoint_contract")
+    if version == "v3":
+        return dict(record["settings"])
+    if version in (None, "v2"):
+        return dict(record)
+    raise ValueError("Unsupported configuration version")
