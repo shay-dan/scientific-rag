@@ -1,7 +1,7 @@
 """Resumable opt-in research campaigns. The offline replay command needs no provider."""
 import asyncio
 from collections import defaultdict
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 import json
 import math
 import inspect
@@ -63,6 +63,8 @@ def failure_status(failure):
 
 
 def cached_reply(event):
+    if not isinstance(event.get("reply"), dict):
+        return private_record(None)
     fields = Reply.__dataclass_fields__
     return private_record(Reply(**{key: event["reply"].get(key, field.default)
                                   for key, field in fields.items()}))
@@ -77,13 +79,8 @@ def evaluate(job, config, campaign_id, event):
     if not failure:
         content = reply["content"]
         try:
-            if isinstance(content, list):
-                content = "".join(block if isinstance(block, str) else block["text"] for block in content)
-            # Accept a complete JSON document, optionally inside a Markdown code fence.
-            match = re.fullmatch(r"\s*```(?:json)?\s*\n(.*?)\n?```\s*", content or "", re.DOTALL)
-            raw = json.loads(match.group(1) if match else content)
-            json.dumps(raw, allow_nan=False)
-        except (ValueError, TypeError, KeyError):
+            raw = parse_content(content)
+        except (ValueError, TypeError, KeyError, RecursionError, UnicodeError):
             status = "parser_error"
     rows = []
     for sid in job.targets:
@@ -107,10 +104,74 @@ def contains_credential(text: str) -> bool:
         r"(?:Bearer\s+[\w.-]{12,}|(?:sk-|gsk_)[\w-]{16,})", text, re.IGNORECASE))
 
 
+def parse_content(content):
+    if isinstance(content, list):
+        texts = []
+        for block in content:
+            if isinstance(block, str):
+                texts.append(block)
+            elif isinstance(block, dict) and ("text" in block or block.get("type") == "text"):
+                if not isinstance(block.get("text"), str):
+                    raise ValueError("Malformed text block")
+                texts.append(block["text"])
+            elif not isinstance(block, dict) or block.get("type") not in {
+                    "reasoning", "thinking", "redacted_thinking"}:
+                raise ValueError("Unsupported content block")
+        content = "".join(texts)
+    if not isinstance(content, str):
+        raise ValueError("Expected text content")
+    match = re.fullmatch(r"\s*```(?:json)?\s*\n(.*?)\n?```\s*", content, re.DOTALL)
+    raw = json.loads(match.group(1) if match else content)
+    pending = [(raw, 0)]
+    while pending:
+        value, depth = pending.pop()
+        if depth > 64:
+            raise ValueError("JSON nesting limit")
+        if isinstance(value, str):
+            value.encode("utf-8")
+        elif isinstance(value, dict):
+            pending.extend((v, depth + 1) for pair in value.items() for v in pair)
+        elif isinstance(value, list):
+            pending.extend((v, depth + 1) for v in value)
+    json.dumps(raw, allow_nan=False)
+    return raw
+
+
+def credential_in_values(value):
+    """Scan raw strings and JSON string tokens, even in malformed/deep documents."""
+    if isinstance(value, str):
+        if contains_credential(value):
+            return True
+        for token in re.finditer(r'"(?:[^"\\]|\\.)*"', value):
+            try:
+                if contains_credential(json.loads(token.group())):
+                    return True
+            except ValueError:
+                pass
+        return False
+    if isinstance(value, dict):
+        return any(credential_in_values(v) for pair in value.items() for v in pair)
+    if isinstance(value, list):
+        return any(credential_in_values(v) for v in value)
+    return False
+
+
+def measurement(value):
+    return ((type(value) is int and 0 <= value <= 2**63 - 1)
+            or (type(value) is float and math.isfinite(value) and value >= 0))
+
+
 def private_record(reply: Reply) -> dict:
-    record = asdict(reply)
-    serialized = json.dumps(record, ensure_ascii=False, default=lambda obj: type(obj).__name__)
-    if contains_credential(serialized):
+    if not isinstance(reply, Reply):
+        reply = Reply(None, [], {"failure_class": "adapter_error"}, trace_complete=False)
+    record = safe_json({key: getattr(reply, key) for key in Reply.__dataclass_fields__})
+    serialized = json.dumps(record, ensure_ascii=True)
+    credential = credential_in_values(record)
+    try:
+        credential = credential or credential_in_values(parse_content(record["content"]))
+    except (ValueError, TypeError, KeyError, RecursionError, UnicodeError):
+        pass  # Malformed evidence is retained safely; evaluation classifies it.
+    if credential:
         record.update(content=None, attempts=[], reported_cost=None, trace_complete=False,
                       content_sha256=sha256(serialized),
                       failure={"failure_class": "credential_quarantine"})
@@ -122,14 +183,18 @@ def private_record(reply: Reply) -> dict:
         record["trace_complete"] = False
     else:
         record["attempts"] = [{k: v for k, v in a.items() if k in fields} for a in attempts]
+        if not record["attempts"]:
+            record["trace_complete"] = False
         for attempt in record["attempts"]:
+            if type(attempt.get("skipped")) is not bool:
+                record["trace_complete"] = False
             for key, value in list(attempt.items()):
                 if key in {"provider", "model"}:
                     valid = isinstance(value, str) and re.fullmatch(r"[A-Za-z0-9._/-]{1,160}", value)
                 elif key in {"success", "skipped"}:
                     valid = type(value) is bool
                 else:
-                    valid = value is None or (type(value) in (int, float) and math.isfinite(value) and value >= 0)
+                    valid = value is None or measurement(value)
                 if not valid:
                     attempt[key] = None
                     record["trace_complete"] = False
@@ -142,20 +207,26 @@ def private_record(reply: Reply) -> dict:
                                  if k in {"failure_class", "http_status", "provider_error_code",
                                           "provider_error_type", "transmission"}}
     cost = record["reported_cost"]
-    if type(cost) not in (int, float) or not math.isfinite(cost) or cost < 0:
+    if not measurement(cost):
         record["reported_cost"] = None
     record["trace_complete"] = record["trace_complete"] is True
     return safe_json(record)
 
 
-def safe_json(value):
+def safe_json(value, depth=0):
     """Keep JSON-safe private evidence. Nonfinite measurements remain unknown."""
+    if depth > 64:
+        return {"unsupported_type": "nesting_limit"}
+    if isinstance(value, str):
+        return value.encode("utf-8", "backslashreplace").decode("utf-8")
+    if type(value) is int and value.bit_length() > 4096:
+        return {"unsupported_type": "oversize_integer"}
     if isinstance(value, float) and not math.isfinite(value):
         return None
     if isinstance(value, dict):
-        return {str(k): safe_json(v) for k, v in value.items()}
+        return {str(safe_json(k, depth + 1)): safe_json(v, depth + 1) for k, v in value.items()}
     if isinstance(value, (tuple, list)):
-        return [safe_json(v) for v in value]
+        return [safe_json(v, depth + 1) for v in value]
     if value is None or isinstance(value, (str, int, float, bool)):
         return value
     return {"unsupported_type": type(value).__name__}
@@ -168,7 +239,7 @@ async def run_campaign(store: CampaignStore, questions: list[Question], config: 
                        on_event: Callable[[dict], None] | None = None) -> CampaignResult:
     jobs = schedule(questions, config)
     settings = manifest(jobs, config, code_version)
-    if contains_credential(json.dumps(settings)) or any(contains_credential(q.question) for q in questions):
+    if credential_in_values(settings) or any(contains_credential(q.question) for q in questions):
         raise ValueError("Credential in campaign input")
     if retry_ids - {j.id for j in jobs}:
         raise ValueError("Unknown retry ID")
@@ -204,7 +275,17 @@ async def run_campaign(store: CampaignStore, questions: list[Question], config: 
                     if inspect.getattr_static(provider, "preflight", None) is not None:
                         preflight_result = provider.preflight(config)
                         if inspect.isawaitable(preflight_result):
-                            await preflight_result
+                            try:
+                                await asyncio.wait_for(preflight_result, timeout=remaining)
+                            except asyncio.TimeoutError:
+                                reason = "deadline"
+                                rows.extend(views)
+                                continue
+                    remaining = config.gateway_timeout if deadline is None else min(config.gateway_timeout, deadline - clock())
+                    if remaining <= 0:
+                        reason = "deadline"
+                        rows.extend(views)
+                        continue
                     common = {"call_id": job.id, "attempt": n + 1, "request": logical + 1}
                     events.append({**common, "kind": "started", "charge_status": "unknown"})
                     store.save(settings, events)
@@ -224,7 +305,7 @@ async def run_campaign(store: CampaignStore, questions: list[Question], config: 
                     store.save(settings, events)  # Durable raw response before parsing or projection.
                     if on_event:
                         on_event({"kind": "finished", "request": logical, "attempt": n + 1,
-                                  "gateway_attempts": sum(not a.get("skipped", False) for a in record["attempts"]),
+                                  "gateway_attempts": sum(a.get("skipped") is False for a in record["attempts"]),
                                   "charge_status": event["charge_status"]})
                     status, views = evaluate(job, config, campaign_id, event)
                     if status in ("quota_pending", "transient_pending"):
@@ -241,8 +322,8 @@ async def run_campaign(store: CampaignStore, questions: list[Question], config: 
                 reason = "complete"
         replies = [cached_reply(e) for e in events if e["kind"] == "finished"]
         traces = [a for reply in replies for a in reply["attempts"]]
-        skipped = sum(bool(a.get("skipped", False)) for a in traces)
-        attempts = len(traces) - skipped
+        skipped = sum(a.get("skipped") is True for a in traces)
+        attempts = sum(a.get("skipped") is False for a in traces)
         missing_traces = logical - sum(reply["trace_complete"] for reply in replies)
         unknown = logical - sum(reply["reported_cost"] is not None for reply in replies)
         return CampaignResult(rows, reason, logical, attempts, missing_traces, skipped, len(traces), unknown)

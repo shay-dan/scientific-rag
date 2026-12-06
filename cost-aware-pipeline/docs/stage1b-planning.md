@@ -115,3 +115,36 @@ validation. For example, a valid priority string may normalize to an integer. Ra
 strictness would require a separately versioned experiment.
 
 Keep the original Orchestrator entry points to retain deployed behavior. The research API returns a separate selected plan. Use a fresh copy when passing it to the existing mutating source policy. Reserves have no execution path. Rollback consists of discontinuing the research entry point or reverting the local Stage 1B changes. There are no dependency changes, cache invalidations, pipeline-version changes, migrations or deployment steps for this stage.
+
+### Response-boundary hardening (2026-12-06)
+
+The research runner accepts text strings and text blocks, ignoring recognized `reasoning`,
+`thinking` and `redacted_thinking` metadata blocks. Missing/non-string text and unknown
+block shapes remain parser errors. Parsed JSON must be finite, UTF-8 representable and
+at most 64 container levels deep. Invalid Unicode in raw evidence is backslash escaped;
+unsupported objects, excessive object nesting and oversized integers receive safe markers.
+These representations preserve inspectable evidence without exporting an invalid plan.
+A completed malformed response is terminal on ordinary resume; later eligible jobs can
+proceed. Successful generations are never automatically repeated.
+
+Credential quarantine scans raw values, JSON string tokens and decoded plan values before
+saving a new reply, including split text blocks. Cached replies are screened again before
+export. Existing historical journals are not rewritten; keep old private evidence protected.
+Detection covers configured credentials and recognized token patterns, not every unknown
+or arbitrarily obfuscated secret. Missing/invalid costs remain unknown. Telemetry integers
+outside the nonnegative signed-64-bit range become unknown. Only literal `skipped=False`
+counts as an observed attempt; `True` counts as skipped, and absent/invalid flags count in
+neither category. The difference from total trace records is unknown trace classification.
+Empty or malformed traces are incomplete, independent of billing uncertainty.
+Async preflight is bounded by the remaining timeout, and the deadline is checked again
+before reserving or invoking a provider. No retry or allowance extension is introduced.
+
+Legacy V3 journal compatibility requires the **exact original manifest**, including
+`code_version`. Upgrading source and using its new revision will fail manifest equality;
+the default notebook cannot transparently resume an old-revision campaign. Do not assert
+an old revision for new code, edit manifests, or silently migrate them. Preserve a complete
+private backup and inspect the old manifest/journal read-only. Replay with its verified
+original source/environment when needed; any cross-revision migration requires a separate,
+explicit provenance-preserving procedure. This patch supplies no such migration. Frozen
+V2 replay is unaffected. Local `/tmp` checkpoints are not persistent backups; copy the
+whole unlocked directory to private durable storage as described above.

@@ -27,7 +27,7 @@ class CampaignTests(unittest.IsolatedAsyncioTestCase):
         self.questions = [Question(id="q", question="forest survey")]
         self.config = PlannerConfig(max_logical_calls=3, max_attempts_per_call=2, schema_arms=("s0", "s1", "s2"))
         self.job_id = schedule(self.questions, self.config)[0].id
-        self.reply = Reply(json.dumps({"plan": [step()]}), [{"success": True}], reported_cost=None)
+        self.reply = Reply(json.dumps({"plan": [step()]}), [{"success": True, "skipped": False}], reported_cost=None)
         self.provider = AsyncMock(return_value=self.reply)
 
     async def go(self, **kwargs):
