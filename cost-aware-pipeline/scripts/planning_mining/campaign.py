@@ -167,6 +167,13 @@ def private_record(reply: Reply) -> dict:
     record = safe_json({key: getattr(reply, key) for key in Reply.__dataclass_fields__})
     serialized = json.dumps(record, ensure_ascii=True)
     credential = credential_in_values(record)
+    if isinstance(record["content"], list):
+        # Scan reconstructable text even when the combined JSON cannot be parsed.
+        text = "".join(block if isinstance(block, str) else block.get("text", "")
+                       for block in record["content"]
+                       if isinstance(block, str) or
+                       (isinstance(block, dict) and isinstance(block.get("text"), str)))
+        credential = credential or credential_in_values(text)
     try:
         credential = credential or credential_in_values(parse_content(record["content"]))
     except (ValueError, TypeError, KeyError, RecursionError, UnicodeError):

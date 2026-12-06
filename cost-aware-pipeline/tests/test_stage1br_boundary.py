@@ -113,6 +113,7 @@ class BoundaryTests(unittest.IsolatedAsyncioTestCase):
     async def test_split_blocks_and_escaped_metadata_credentials(self):
         secret = 'synthetic-private-token'
         for reply in (Reply(['{"extra":"synthetic-', 'private-token"}'], []),
+                      Reply(['{"extra":"synthetic-', 'private-token","bad":"\\ud800"}'], []),
                       Reply(self.reply.content, [], failure={'failure_class':json.dumps(secret).replace('s','\\u0073')})):
             with TemporaryDirectory() as folder, patch.dict(os.environ, {'TEST_API_KEY':secret}):
                 self.store = CampaignStore(Path(folder))
