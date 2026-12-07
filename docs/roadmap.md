@@ -25,6 +25,9 @@ Operating rules for agents are in [`AGENTS.md`](../AGENTS.md). History, complete
 Agent A **Stage 1B-R** has targeted audit remediation committed locally for owner review.
 Its [acceptance report](../cost-aware-pipeline/evaluation/stage1br-remediation-2026-12-06.md)
 tracks campaign identity, malformed responses, trace accounting and notebook portability.
+The owner-authorized final response-boundary hardening is recorded in its
+[2026-12-07 acceptance report](../cost-aware-pipeline/evaluation/stage1br-boundary-2026-12-07.md).
+It preserves the accepted architecture and frozen experiment; review remains local.
 The final baseline tag remains pending a separate decision.
 
 The separately authorized **Agent A research Stage 1B** is on its isolated local planning
