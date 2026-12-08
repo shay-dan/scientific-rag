@@ -1,15 +1,196 @@
 {
-  "annotation_sha256": "b823aff30d6c2fe9694c51e273cf62b4a3b577f54f559d13080726d9c41117d6",
-  "format": "mining-evaluation-blinding-key/v1",
+  "annotation_sha256": "a6c3afeefa906222a6aa8e9e268b285d287e28ff4e04bad6ea94450988dd0a69",
+  "dataset_sha256": "3f1322d96a92132750efe6af25dafd92f9810f3d0e5c9047deb359ffbf4c7c87",
+  "format": "mining-evaluation-blinding-key/v2",
   "items": 10,
   "mapping": {
-    "B14A62B5E8E4F": {
+    "B0A610B413D8B": {
+      "abstract_sha256": "1ccb365f3ae7392a26136315ed8515331aeb61ebde1c6ddf370933041c7137ff",
+      "configuration_ids": [
+        "A",
+        "C"
+      ],
+      "identifiers": "arxiv:2401.00002",
+      "metadata_record": "SQ1.A.2#2",
+      "metadata_source": "arxiv",
+      "occurrences": 2,
+      "paper_key": "arxiv:2401.00002",
+      "plan_ids": [
+        "SQ1:A",
+        "SQ1:C"
+      ],
+      "query_ids": [
+        "SQ1.A.2",
+        "SQ1.C.2"
+      ],
+      "question_id": "SQ1",
+      "question_sha256": "d69b8862ab194f3c4881ab33779c90733f040373d59ac85e196cd0ccf013ac50",
+      "search_ids": [
+        "SQ1.A.2",
+        "SQ1.C.2"
+      ],
+      "title_sha256": "91030b9f639fe7a921ddb6a81ebcdcc06e12481f23dee5fecc3808ba0626e22d"
+    },
+    "B188D354F7664": {
+      "abstract_sha256": "1ccb365f3ae7392a26136315ed8515331aeb61ebde1c6ddf370933041c7137ff",
+      "configuration_ids": [
+        "A"
+      ],
+      "identifiers": "doi:10.5555/syn.conflict;pmid:1006",
+      "metadata_record": "SQ2.A.1#2",
+      "metadata_source": "pubmed",
+      "occurrences": 1,
+      "paper_key": "pmid:1006",
+      "plan_ids": [
+        "SQ2:A"
+      ],
+      "query_ids": [
+        "SQ2.A.1"
+      ],
+      "question_id": "SQ2",
+      "question_sha256": "b390cca416acc238b297b6cadfa1114e4b7b9d17f15402c7167c6292d28bc062",
+      "search_ids": [
+        "SQ2.A.1"
+      ],
+      "title_sha256": "73d825ce39188ed2b6916d73b22e9320efbd532b2d92a91e0a5d3479814df6ab"
+    },
+    "B4E3C2B1D79C5": {
+      "abstract_sha256": "1ccb365f3ae7392a26136315ed8515331aeb61ebde1c6ddf370933041c7137ff",
+      "configuration_ids": [
+        "C"
+      ],
+      "identifiers": "arxiv:2401.00003",
+      "metadata_record": "SQ1.C.2#2",
+      "metadata_source": "arxiv",
+      "occurrences": 1,
+      "paper_key": "arxiv:2401.00003",
+      "plan_ids": [
+        "SQ1:C"
+      ],
+      "query_ids": [
+        "SQ1.C.2"
+      ],
+      "question_id": "SQ1",
+      "question_sha256": "d69b8862ab194f3c4881ab33779c90733f040373d59ac85e196cd0ccf013ac50",
+      "search_ids": [
+        "SQ1.C.2"
+      ],
+      "title_sha256": "888463f256f1eced1149849a6949ebf24a67f891b01aa5a65a58ae538679fe8a"
+    },
+    "B686D3EBEAEF7": {
+      "abstract_sha256": "1ccb365f3ae7392a26136315ed8515331aeb61ebde1c6ddf370933041c7137ff",
+      "configuration_ids": [
+        "B"
+      ],
+      "identifiers": "doi:10.5555/syn.conflict;pmid:1007",
+      "metadata_record": "SQ2.B.1#1",
+      "metadata_source": "pubmed",
+      "occurrences": 1,
+      "paper_key": "pmid:1007",
+      "plan_ids": [
+        "SQ2:B"
+      ],
+      "query_ids": [
+        "SQ2.B.1"
+      ],
+      "question_id": "SQ2",
+      "question_sha256": "b390cca416acc238b297b6cadfa1114e4b7b9d17f15402c7167c6292d28bc062",
+      "search_ids": [
+        "SQ2.B.1"
+      ],
+      "title_sha256": "7248ebd34420699cbb42891b2a9fd56c495bd7dd6b333ba35d1480faa8289dc8"
+    },
+    "B73558ED1DF76": {
+      "abstract_sha256": "1ccb365f3ae7392a26136315ed8515331aeb61ebde1c6ddf370933041c7137ff",
+      "configuration_ids": [
+        "C"
+      ],
+      "identifiers": "pmid:1005",
+      "metadata_record": "SQ1.C.4#1",
+      "metadata_source": "pubmed",
+      "occurrences": 1,
+      "paper_key": "pmid:1005",
+      "plan_ids": [
+        "SQ1:C"
+      ],
+      "query_ids": [
+        "SQ1.C.4"
+      ],
+      "question_id": "SQ1",
+      "question_sha256": "d69b8862ab194f3c4881ab33779c90733f040373d59ac85e196cd0ccf013ac50",
+      "search_ids": [
+        "SQ1.C.4"
+      ],
+      "title_sha256": "a79ddec6bb40e984d05dc344633643e8e2e4b938b35af3c9538f5fb4f3c980c6"
+    },
+    "BA5BB348E0E9C": {
+      "abstract_sha256": "1ccb365f3ae7392a26136315ed8515331aeb61ebde1c6ddf370933041c7137ff",
+      "configuration_ids": [
+        "B",
+        "C"
+      ],
+      "identifiers": "pmid:1004",
+      "metadata_record": "SQ1.B.1#3",
+      "metadata_source": "pubmed",
+      "occurrences": 2,
+      "paper_key": "pmid:1004",
+      "plan_ids": [
+        "SQ1:B",
+        "SQ1:C"
+      ],
+      "query_ids": [
+        "SQ1.B.1",
+        "SQ1.C.1"
+      ],
+      "question_id": "SQ1",
+      "question_sha256": "d69b8862ab194f3c4881ab33779c90733f040373d59ac85e196cd0ccf013ac50",
+      "search_ids": [
+        "SQ1.B.1",
+        "SQ1.C.1"
+      ],
+      "title_sha256": "ad4a1320407d8ceb1f35e0e9adb2a4d9226966e71733bc753d30a7c294ed0ada"
+    },
+    "BB3D518C09BD6": {
+      "abstract_sha256": "1ccb365f3ae7392a26136315ed8515331aeb61ebde1c6ddf370933041c7137ff",
+      "configuration_ids": [
+        "A",
+        "B",
+        "C"
+      ],
+      "identifiers": "pmid:1002",
+      "metadata_record": "SQ1.A.1#2",
+      "metadata_source": "pubmed",
+      "occurrences": 3,
+      "paper_key": "pmid:1002",
+      "plan_ids": [
+        "SQ1:A",
+        "SQ1:B",
+        "SQ1:C"
+      ],
+      "query_ids": [
+        "SQ1.A.1",
+        "SQ1.B.1",
+        "SQ1.C.4"
+      ],
+      "question_id": "SQ1",
+      "question_sha256": "d69b8862ab194f3c4881ab33779c90733f040373d59ac85e196cd0ccf013ac50",
+      "search_ids": [
+        "SQ1.A.1",
+        "SQ1.B.1",
+        "SQ1.C.4"
+      ],
+      "title_sha256": "5a922f2f87fc0ff1cef681d66522ef0904fd25ca0b19ba72bacf5817b0270d4f"
+    },
+    "BCC68F656BC00": {
+      "abstract_sha256": "1ccb365f3ae7392a26136315ed8515331aeb61ebde1c6ddf370933041c7137ff",
       "configuration_ids": [
         "A",
         "B",
         "C"
       ],
       "identifiers": "arxiv:2401.00001;doi:10.5555/syn.a1;pmid:1001",
+      "metadata_record": "SQ1.A.1#1",
+      "metadata_source": "pubmed",
       "occurrences": 4,
       "paper_key": "pmid:1001",
       "plan_ids": [
@@ -24,138 +205,23 @@
         "SQ1.C.1"
       ],
       "question_id": "SQ1",
+      "question_sha256": "d69b8862ab194f3c4881ab33779c90733f040373d59ac85e196cd0ccf013ac50",
       "search_ids": [
         "SQ1.A.1",
         "SQ1.A.2",
         "SQ1.B.1",
         "SQ1.C.1"
-      ]
+      ],
+      "title_sha256": "1186e0cacf38cbb7f76ea0ef998fa438e9af0ba042e82862231ba8e5d40d0536"
     },
-    "B2E7BD3B26807": {
-      "configuration_ids": [
-        "A",
-        "B",
-        "C"
-      ],
-      "identifiers": "pmid:1002",
-      "occurrences": 3,
-      "paper_key": "pmid:1002",
-      "plan_ids": [
-        "SQ1:A",
-        "SQ1:B",
-        "SQ1:C"
-      ],
-      "query_ids": [
-        "SQ1.A.1",
-        "SQ1.B.1",
-        "SQ1.C.4"
-      ],
-      "question_id": "SQ1",
-      "search_ids": [
-        "SQ1.A.1",
-        "SQ1.B.1",
-        "SQ1.C.4"
-      ]
-    },
-    "B3580D7D281A1": {
-      "configuration_ids": [
-        "C"
-      ],
-      "identifiers": "pmid:1005",
-      "occurrences": 1,
-      "paper_key": "pmid:1005",
-      "plan_ids": [
-        "SQ1:C"
-      ],
-      "query_ids": [
-        "SQ1.C.4"
-      ],
-      "question_id": "SQ1",
-      "search_ids": [
-        "SQ1.C.4"
-      ]
-    },
-    "B427CF83DBE1D": {
-      "configuration_ids": [
-        "C"
-      ],
-      "identifiers": "arxiv:2401.00003",
-      "occurrences": 1,
-      "paper_key": "arxiv:2401.00003",
-      "plan_ids": [
-        "SQ1:C"
-      ],
-      "query_ids": [
-        "SQ1.C.2"
-      ],
-      "question_id": "SQ1",
-      "search_ids": [
-        "SQ1.C.2"
-      ]
-    },
-    "B4E9EB9CD8CD7": {
-      "configuration_ids": [
-        "B"
-      ],
-      "identifiers": "doi:10.5555/syn.conflict;pmid:1007",
-      "occurrences": 1,
-      "paper_key": "pmid:1007",
-      "plan_ids": [
-        "SQ2:B"
-      ],
-      "query_ids": [
-        "SQ2.B.1"
-      ],
-      "question_id": "SQ2",
-      "search_ids": [
-        "SQ2.B.1"
-      ]
-    },
-    "B6029ED531FA6": {
-      "configuration_ids": [
-        "A"
-      ],
-      "identifiers": "arxiv:2401.00001;doi:10.5555/syn.a1;pmid:1001",
-      "occurrences": 1,
-      "paper_key": "pmid:1001",
-      "plan_ids": [
-        "SQ2:A"
-      ],
-      "query_ids": [
-        "SQ2.A.1"
-      ],
-      "question_id": "SQ2",
-      "search_ids": [
-        "SQ2.A.1"
-      ]
-    },
-    "B7F19DA25D457": {
-      "configuration_ids": [
-        "B",
-        "C"
-      ],
-      "identifiers": "pmid:1004",
-      "occurrences": 2,
-      "paper_key": "pmid:1004",
-      "plan_ids": [
-        "SQ1:B",
-        "SQ1:C"
-      ],
-      "query_ids": [
-        "SQ1.B.1",
-        "SQ1.C.1"
-      ],
-      "question_id": "SQ1",
-      "search_ids": [
-        "SQ1.B.1",
-        "SQ1.C.1"
-      ]
-    },
-    "B86362C2CCA33": {
+    "BCD8DB6E3F27C": {
+      "abstract_sha256": "1ccb365f3ae7392a26136315ed8515331aeb61ebde1c6ddf370933041c7137ff",
       "configuration_ids": [
         "A"
       ],
       "identifiers": "pmid:1003",
+      "metadata_record": "SQ1.A.1#3",
+      "metadata_source": "pubmed",
       "occurrences": 1,
       "paper_key": "pmid:1003",
       "plan_ids": [
@@ -165,17 +231,22 @@
         "SQ1.A.1"
       ],
       "question_id": "SQ1",
+      "question_sha256": "d69b8862ab194f3c4881ab33779c90733f040373d59ac85e196cd0ccf013ac50",
       "search_ids": [
         "SQ1.A.1"
-      ]
+      ],
+      "title_sha256": "4f2d1aa13ebb983feed73e72523933a5447b119d000831dffdde351920381bdd"
     },
-    "B96A5066AED26": {
+    "BF7E105333323": {
+      "abstract_sha256": "1ccb365f3ae7392a26136315ed8515331aeb61ebde1c6ddf370933041c7137ff",
       "configuration_ids": [
         "A"
       ],
-      "identifiers": "doi:10.5555/syn.conflict;pmid:1006",
+      "identifiers": "arxiv:2401.00001;doi:10.5555/syn.a1;pmid:1001",
+      "metadata_record": "SQ1.A.1#1",
+      "metadata_source": "pubmed",
       "occurrences": 1,
-      "paper_key": "pmid:1006",
+      "paper_key": "pmid:1001",
       "plan_ids": [
         "SQ2:A"
       ],
@@ -183,33 +254,14 @@
         "SQ2.A.1"
       ],
       "question_id": "SQ2",
+      "question_sha256": "b390cca416acc238b297b6cadfa1114e4b7b9d17f15402c7167c6292d28bc062",
       "search_ids": [
         "SQ2.A.1"
-      ]
-    },
-    "BEBDACC3879D3": {
-      "configuration_ids": [
-        "A",
-        "C"
       ],
-      "identifiers": "arxiv:2401.00002",
-      "occurrences": 2,
-      "paper_key": "arxiv:2401.00002",
-      "plan_ids": [
-        "SQ1:A",
-        "SQ1:C"
-      ],
-      "query_ids": [
-        "SQ1.A.2",
-        "SQ1.C.2"
-      ],
-      "question_id": "SQ1",
-      "search_ids": [
-        "SQ1.A.2",
-        "SQ1.C.2"
-      ]
+      "title_sha256": "1186e0cacf38cbb7f76ea0ef998fa438e9af0ba042e82862231ba8e5d40d0536"
     }
   },
+  "mapping_sha256": "304f2a0c6d76dbae08ec9c69fb8b73fbad421a4cb3db56e1aa885a2e5a4fb2aa",
   "seed": "synthetic-example-seed-v1",
   "warning": "PRIVATE: do not share with annotators"
 }

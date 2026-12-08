@@ -14,26 +14,35 @@
     }
   ],
   "identity": {
+    "ambiguous_identifiers": [],
     "conflicts": [],
     "cross_identifier_merges": 0,
     "invalid_identifiers": [],
     "papers": 106,
     "possible_duplicates": [],
+    "quarantined": [],
     "statuses": {
       "identified": 106
     }
   },
   "judgments": {
+    "ambiguous_known_positives": [],
     "by_assessor_kind": {
       "model (unreviewed)": 106
     },
     "conflicts": [],
     "explicit_unjudged_pairs": 0,
     "gold_judgments": 0,
+    "gold_pairs": 0,
+    "ignored_by_label_policy": 0,
     "judged_pairs": 106,
     "judgments": 106,
+    "known_positive_resolution": {},
     "known_positives": {},
+    "label_policy": "all",
+    "label_status": "provisional",
     "non_gold_judgments": 106,
+    "provisional_pairs": 106,
     "unmatched": [],
     "unmatched_concept_annotations": [],
     "unparseable_known_positives": []

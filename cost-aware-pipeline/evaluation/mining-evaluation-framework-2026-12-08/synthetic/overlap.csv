@@ -1,10 +1,10 @@
-question_id,arm_a,arm_b,papers_a,papers_b,intersection,only_a,only_b,union,jaccard,overlap_coefficient,relevant_only
-SQ1,A,B,4,3,2,2,1,5,0.4,0.6666666666666666,False
-SQ1,A,C,4,7,3,1,4,8,0.375,0.75,False
-SQ1,B,C,3,7,3,0,4,7,0.42857142857142855,1.0,False
-SQ2,A,B,2,1,0,2,1,3,0.0,0.0,False
-SQ2,A,C,2,0,0,2,0,2,0.0,,False
-SQ2,B,C,1,0,0,1,0,1,0.0,,False
-*,A,B,6,4,2,4,2,8,0.25,0.5,False
-*,A,C,6,7,3,3,4,10,0.3,0.5,False
-*,B,C,4,7,3,1,4,8,0.375,0.75,False
+question_id,arm_a,arm_b,searches_a,searches_b,incomplete_a,incomplete_b,comparable,papers_a,papers_b,intersection,only_a,only_b,union,jaccard,overlap_coefficient,relevant_only,aggregation
+SQ1,A,B,3,3,0,0,True,4,3,2,2,1,5,0.4,0.6666666666666666,False,per question
+SQ1,A,C,3,4,0,0,True,4,7,3,1,4,8,0.375,0.75,False,per question
+SQ1,B,C,3,4,0,0,True,3,7,3,0,4,7,0.42857142857142855,1.0,False,per question
+SQ2,A,B,1,1,0,0,True,2,1,0,2,1,3,0.0,0.0,False,per question
+SQ2,A,C,1,1,0,0,True,2,0,0,2,0,2,0.0,,False,per question
+SQ2,B,C,1,1,0,0,True,1,0,0,1,0,1,0.0,,False,per question
+*,A,B,4,4,0,0,True,6,4,2,4,2,8,0.25,0.5,False,"micro over (question, paper) units"
+*,A,C,4,5,0,0,True,6,7,3,3,4,10,0.3,0.5,False,"micro over (question, paper) units"
+*,B,C,4,5,0,0,True,4,7,3,1,4,8,0.375,0.75,False,"micro over (question, paper) units"

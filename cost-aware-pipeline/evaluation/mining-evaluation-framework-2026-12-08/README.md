@@ -14,3 +14,5 @@ python -m scripts.mining_evaluation.examples evaluation/mining-evaluation-framew
 The historical study files are read-only inputs and were not modified.
 Metric definitions, denominators and missing-data rules are in `docs/mining-evaluation.md`.
 In real use, `*-PRIVATE-key.json` must not be shared with annotators. The key committed here maps synthetic records only.
+
+These outputs were regenerated on 2026-12-08 after the targeted audit remediation (strict coercion, identity quarantine, label provenance, blinding key v2, search accounting). Historical metric values are unchanged; new columns were added. See `remediation-acceptance-report.md`.

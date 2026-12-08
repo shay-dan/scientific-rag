@@ -2,27 +2,7 @@
   {
     "abstract": "SYNTHETIC ENGINEERING FIXTURE - not scientific evidence. Placeholder abstract.",
     "annotator": "",
-    "blind_id": "B427CF83DBE1D",
-    "label": "",
-    "question": "Synthetic question one?",
-    "question_id": "SQ1",
-    "rationale": "",
-    "title": "Synthetic arXiv-DOI record"
-  },
-  {
-    "abstract": "SYNTHETIC ENGINEERING FIXTURE - not scientific evidence. Placeholder abstract.",
-    "annotator": "",
-    "blind_id": "B14A62B5E8E4F",
-    "label": "",
-    "question": "Synthetic question one?",
-    "question_id": "SQ1",
-    "rationale": "",
-    "title": "Synthetic trial of compound A"
-  },
-  {
-    "abstract": "SYNTHETIC ENGINEERING FIXTURE - not scientific evidence. Placeholder abstract.",
-    "annotator": "",
-    "blind_id": "B7F19DA25D457",
+    "blind_id": "BA5BB348E0E9C",
     "label": "",
     "question": "Synthetic question one?",
     "question_id": "SQ1",
@@ -32,37 +12,7 @@
   {
     "abstract": "SYNTHETIC ENGINEERING FIXTURE - not scientific evidence. Placeholder abstract.",
     "annotator": "",
-    "blind_id": "B6029ED531FA6",
-    "label": "",
-    "question": "Synthetic question two?",
-    "question_id": "SQ2",
-    "rationale": "",
-    "title": "Synthetic trial of compound A"
-  },
-  {
-    "abstract": "SYNTHETIC ENGINEERING FIXTURE - not scientific evidence. Placeholder abstract.",
-    "annotator": "",
-    "blind_id": "BEBDACC3879D3",
-    "label": "",
-    "question": "Synthetic question one?",
-    "question_id": "SQ1",
-    "rationale": "",
-    "title": "Synthetic method study"
-  },
-  {
-    "abstract": "SYNTHETIC ENGINEERING FIXTURE - not scientific evidence. Placeholder abstract.",
-    "annotator": "",
-    "blind_id": "B96A5066AED26",
-    "label": "",
-    "question": "Synthetic question two?",
-    "question_id": "SQ2",
-    "rationale": "",
-    "title": "Synthetic conflicting DOI one"
-  },
-  {
-    "abstract": "SYNTHETIC ENGINEERING FIXTURE - not scientific evidence. Placeholder abstract.",
-    "annotator": "",
-    "blind_id": "B4E9EB9CD8CD7",
+    "blind_id": "B686D3EBEAEF7",
     "label": "",
     "question": "Synthetic question two?",
     "question_id": "SQ2",
@@ -72,7 +22,57 @@
   {
     "abstract": "SYNTHETIC ENGINEERING FIXTURE - not scientific evidence. Placeholder abstract.",
     "annotator": "",
-    "blind_id": "B2E7BD3B26807",
+    "blind_id": "B188D354F7664",
+    "label": "",
+    "question": "Synthetic question two?",
+    "question_id": "SQ2",
+    "rationale": "",
+    "title": "Synthetic conflicting DOI one"
+  },
+  {
+    "abstract": "SYNTHETIC ENGINEERING FIXTURE - not scientific evidence. Placeholder abstract.",
+    "annotator": "",
+    "blind_id": "BCC68F656BC00",
+    "label": "",
+    "question": "Synthetic question one?",
+    "question_id": "SQ1",
+    "rationale": "",
+    "title": "Synthetic trial of compound A"
+  },
+  {
+    "abstract": "SYNTHETIC ENGINEERING FIXTURE - not scientific evidence. Placeholder abstract.",
+    "annotator": "",
+    "blind_id": "B4E3C2B1D79C5",
+    "label": "",
+    "question": "Synthetic question one?",
+    "question_id": "SQ1",
+    "rationale": "",
+    "title": "Synthetic arXiv-DOI record"
+  },
+  {
+    "abstract": "SYNTHETIC ENGINEERING FIXTURE - not scientific evidence. Placeholder abstract.",
+    "annotator": "",
+    "blind_id": "B0A610B413D8B",
+    "label": "",
+    "question": "Synthetic question one?",
+    "question_id": "SQ1",
+    "rationale": "",
+    "title": "Synthetic method study"
+  },
+  {
+    "abstract": "SYNTHETIC ENGINEERING FIXTURE - not scientific evidence. Placeholder abstract.",
+    "annotator": "",
+    "blind_id": "B73558ED1DF76",
+    "label": "",
+    "question": "Synthetic question one?",
+    "question_id": "SQ1",
+    "rationale": "",
+    "title": "Synthetic reserve-only record"
+  },
+  {
+    "abstract": "SYNTHETIC ENGINEERING FIXTURE - not scientific evidence. Placeholder abstract.",
+    "annotator": "",
+    "blind_id": "BB3D518C09BD6",
     "label": "",
     "question": "Synthetic question one?",
     "question_id": "SQ1",
@@ -82,7 +82,7 @@
   {
     "abstract": "SYNTHETIC ENGINEERING FIXTURE - not scientific evidence. Placeholder abstract.",
     "annotator": "",
-    "blind_id": "B86362C2CCA33",
+    "blind_id": "BCD8DB6E3F27C",
     "label": "",
     "question": "Synthetic question one?",
     "question_id": "SQ1",
@@ -92,11 +92,11 @@
   {
     "abstract": "SYNTHETIC ENGINEERING FIXTURE - not scientific evidence. Placeholder abstract.",
     "annotator": "",
-    "blind_id": "B3580D7D281A1",
+    "blind_id": "BF7E105333323",
     "label": "",
-    "question": "Synthetic question one?",
-    "question_id": "SQ1",
+    "question": "Synthetic question two?",
+    "question_id": "SQ2",
     "rationale": "",
-    "title": "Synthetic reserve-only record"
+    "title": "Synthetic trial of compound A"
   }
 ]

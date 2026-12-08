@@ -1,41 +1,41 @@
-question_id,arm_a,arm_b,papers_a,papers_b,intersection,only_a,only_b,union,jaccard,overlap_coefficient,relevant_only
-Q1,broad,minimal,7,7,0,7,7,14,0.0,0.0,False
-Q1,broad,precise,7,17,5,2,12,19,0.2631578947368421,0.7142857142857143,False
-Q1,broad,relaxed,7,8,2,5,6,13,0.15384615384615385,0.2857142857142857,False
-Q1,broad,scoped,7,8,0,7,8,15,0.0,0.0,False
-Q1,minimal,precise,7,17,0,7,17,24,0.0,0.0,False
-Q1,minimal,relaxed,7,8,0,7,8,15,0.0,0.0,False
-Q1,minimal,scoped,7,8,3,4,5,12,0.25,0.42857142857142855,False
-Q1,precise,relaxed,17,8,3,14,5,22,0.13636363636363635,0.375,False
-Q1,precise,scoped,17,8,0,17,8,25,0.0,0.0,False
-Q1,relaxed,scoped,8,8,0,8,8,16,0.0,0.0,False
-Q2,broad,minimal,5,11,1,4,10,15,0.06666666666666667,0.2,False
-Q2,broad,precise,5,10,4,1,6,11,0.36363636363636365,0.8,False
-Q2,broad,relaxed,5,5,3,2,2,7,0.42857142857142855,0.6,False
-Q2,broad,scoped,5,18,2,3,16,21,0.09523809523809523,0.4,False
-Q2,minimal,precise,11,10,2,9,8,19,0.10526315789473684,0.2,False
-Q2,minimal,relaxed,11,5,1,10,4,15,0.06666666666666667,0.2,False
-Q2,minimal,scoped,11,18,11,0,7,18,0.6111111111111112,1.0,False
-Q2,precise,relaxed,10,5,2,8,3,13,0.15384615384615385,0.4,False
-Q2,precise,scoped,10,18,2,8,16,26,0.07692307692307693,0.2,False
-Q2,relaxed,scoped,5,18,2,3,16,21,0.09523809523809523,0.4,False
-Q3,broad,minimal,7,7,0,7,7,14,0.0,0.0,False
-Q3,broad,precise,7,14,5,2,9,16,0.3125,0.7142857142857143,False
-Q3,broad,relaxed,7,7,0,7,7,14,0.0,0.0,False
-Q3,broad,scoped,7,13,1,6,12,19,0.05263157894736842,0.14285714285714285,False
-Q3,minimal,precise,7,14,0,7,14,21,0.0,0.0,False
-Q3,minimal,relaxed,7,7,0,7,7,14,0.0,0.0,False
-Q3,minimal,scoped,7,13,0,7,13,20,0.0,0.0,False
-Q3,precise,relaxed,14,7,0,14,7,21,0.0,0.0,False
-Q3,precise,scoped,14,13,1,13,12,26,0.038461538461538464,0.07692307692307693,False
-Q3,relaxed,scoped,7,13,0,7,13,20,0.0,0.0,False
-*,broad,minimal,19,25,1,18,24,43,0.023255813953488372,0.05263157894736842,False
-*,broad,precise,19,41,14,5,27,46,0.30434782608695654,0.7368421052631579,False
-*,broad,relaxed,19,20,5,14,15,34,0.14705882352941177,0.2631578947368421,False
-*,broad,scoped,19,39,3,16,36,55,0.05454545454545454,0.15789473684210525,False
-*,minimal,precise,25,41,2,23,39,64,0.03125,0.08,False
-*,minimal,relaxed,25,20,1,24,19,44,0.022727272727272728,0.05,False
-*,minimal,scoped,25,39,14,11,25,50,0.28,0.56,False
-*,precise,relaxed,41,20,5,36,15,56,0.08928571428571429,0.25,False
-*,precise,scoped,41,39,3,38,36,77,0.03896103896103896,0.07692307692307693,False
-*,relaxed,scoped,20,39,2,18,37,57,0.03508771929824561,0.1,False
+question_id,arm_a,arm_b,searches_a,searches_b,incomplete_a,incomplete_b,comparable,papers_a,papers_b,intersection,only_a,only_b,union,jaccard,overlap_coefficient,relevant_only,aggregation
+Q1,broad,minimal,3,3,0,0,True,7,7,0,7,7,14,0.0,0.0,False,per question
+Q1,broad,precise,3,3,0,0,True,7,17,5,2,12,19,0.2631578947368421,0.7142857142857143,False,per question
+Q1,broad,relaxed,3,3,0,0,True,7,8,2,5,6,13,0.15384615384615385,0.2857142857142857,False,per question
+Q1,broad,scoped,3,3,0,0,True,7,8,0,7,8,15,0.0,0.0,False,per question
+Q1,minimal,precise,3,3,0,0,True,7,17,0,7,17,24,0.0,0.0,False,per question
+Q1,minimal,relaxed,3,3,0,0,True,7,8,0,7,8,15,0.0,0.0,False,per question
+Q1,minimal,scoped,3,3,0,0,True,7,8,3,4,5,12,0.25,0.42857142857142855,False,per question
+Q1,precise,relaxed,3,3,0,0,True,17,8,3,14,5,22,0.13636363636363635,0.375,False,per question
+Q1,precise,scoped,3,3,0,0,True,17,8,0,17,8,25,0.0,0.0,False,per question
+Q1,relaxed,scoped,3,3,0,0,True,8,8,0,8,8,16,0.0,0.0,False,per question
+Q2,broad,minimal,4,4,0,0,True,5,11,1,4,10,15,0.06666666666666667,0.2,False,per question
+Q2,broad,precise,4,4,0,0,True,5,10,4,1,6,11,0.36363636363636365,0.8,False,per question
+Q2,broad,relaxed,4,4,0,0,True,5,5,3,2,2,7,0.42857142857142855,0.6,False,per question
+Q2,broad,scoped,4,4,0,0,True,5,18,2,3,16,21,0.09523809523809523,0.4,False,per question
+Q2,minimal,precise,4,4,0,0,True,11,10,2,9,8,19,0.10526315789473684,0.2,False,per question
+Q2,minimal,relaxed,4,4,0,0,True,11,5,1,10,4,15,0.06666666666666667,0.2,False,per question
+Q2,minimal,scoped,4,4,0,0,True,11,18,11,0,7,18,0.6111111111111112,1.0,False,per question
+Q2,precise,relaxed,4,4,0,0,True,10,5,2,8,3,13,0.15384615384615385,0.4,False,per question
+Q2,precise,scoped,4,4,0,0,True,10,18,2,8,16,26,0.07692307692307693,0.2,False,per question
+Q2,relaxed,scoped,4,4,0,0,True,5,18,2,3,16,21,0.09523809523809523,0.4,False,per question
+Q3,broad,minimal,3,3,0,0,True,7,7,0,7,7,14,0.0,0.0,False,per question
+Q3,broad,precise,3,3,0,0,True,7,14,5,2,9,16,0.3125,0.7142857142857143,False,per question
+Q3,broad,relaxed,3,3,0,0,True,7,7,0,7,7,14,0.0,0.0,False,per question
+Q3,broad,scoped,3,3,0,0,True,7,13,1,6,12,19,0.05263157894736842,0.14285714285714285,False,per question
+Q3,minimal,precise,3,3,0,0,True,7,14,0,7,14,21,0.0,0.0,False,per question
+Q3,minimal,relaxed,3,3,0,0,True,7,7,0,7,7,14,0.0,0.0,False,per question
+Q3,minimal,scoped,3,3,0,0,True,7,13,0,7,13,20,0.0,0.0,False,per question
+Q3,precise,relaxed,3,3,0,0,True,14,7,0,14,7,21,0.0,0.0,False,per question
+Q3,precise,scoped,3,3,0,0,True,14,13,1,13,12,26,0.038461538461538464,0.07692307692307693,False,per question
+Q3,relaxed,scoped,3,3,0,0,True,7,13,0,7,13,20,0.0,0.0,False,per question
+*,broad,minimal,10,10,0,0,True,19,25,1,18,24,43,0.023255813953488372,0.05263157894736842,False,"micro over (question, paper) units"
+*,broad,precise,10,10,0,0,True,19,41,14,5,27,46,0.30434782608695654,0.7368421052631579,False,"micro over (question, paper) units"
+*,broad,relaxed,10,10,0,0,True,19,20,5,14,15,34,0.14705882352941177,0.2631578947368421,False,"micro over (question, paper) units"
+*,broad,scoped,10,10,0,0,True,19,39,3,16,36,55,0.05454545454545454,0.15789473684210525,False,"micro over (question, paper) units"
+*,minimal,precise,10,10,0,0,True,25,41,2,23,39,64,0.03125,0.08,False,"micro over (question, paper) units"
+*,minimal,relaxed,10,10,0,0,True,25,20,1,24,19,44,0.022727272727272728,0.05,False,"micro over (question, paper) units"
+*,minimal,scoped,10,10,0,0,True,25,39,14,11,25,50,0.28,0.56,False,"micro over (question, paper) units"
+*,precise,relaxed,10,10,0,0,True,41,20,5,36,15,56,0.08928571428571429,0.25,False,"micro over (question, paper) units"
+*,precise,scoped,10,10,0,0,True,41,39,3,38,36,77,0.03896103896103896,0.07692307692307693,False,"micro over (question, paper) units"
+*,relaxed,scoped,10,10,0,0,True,20,39,2,18,37,57,0.03508771929824561,0.1,False,"micro over (question, paper) units"

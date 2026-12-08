@@ -12,6 +12,9 @@
     }
   ],
   "identity": {
+    "ambiguous_identifiers": [
+      "doi:10.5555/syn.conflict"
+    ],
     "conflicts": [
       {
         "component": [
@@ -20,13 +23,14 @@
           "pmid:1007"
         ],
         "reason": "distinct identifiers of the same kind would be merged",
-        "resolution": "not merged; records keyed by native identifier"
+        "resolution": "not merged; records keyed by native identifier or an opaque key; shared identifiers are ambiguous and never resolve"
       }
     ],
     "cross_identifier_merges": 1,
     "invalid_identifiers": [],
     "papers": 10,
     "possible_duplicates": [],
+    "quarantined": [],
     "statuses": {
       "conflict": 2,
       "identified": 7,
@@ -34,18 +38,30 @@
     }
   },
   "judgments": {
+    "ambiguous_known_positives": [],
     "by_assessor_kind": {
       "synthetic (unreviewed)": 9
     },
     "conflicts": [],
     "explicit_unjudged_pairs": 1,
     "gold_judgments": 0,
+    "gold_pairs": 0,
+    "ignored_by_label_policy": 0,
     "judged_pairs": 7,
     "judgments": 9,
+    "known_positive_resolution": {
+      "SQ1": {
+        "not_found": 1,
+        "resolved": 2
+      }
+    },
     "known_positives": {
       "SQ1": 3
     },
+    "label_policy": "all",
+    "label_status": "provisional",
     "non_gold_judgments": 9,
+    "provisional_pairs": 7,
     "unmatched": [
       {
         "assessor": "synthetic-fixture",
@@ -55,6 +71,7 @@
         "provenance": "",
         "question_id": "SQ1",
         "rationale": "SYNTHETIC ENGINEERING FIXTURE - not scientific evidence",
+        "reason": "not_found",
         "reviewed": false
       }
     ],
