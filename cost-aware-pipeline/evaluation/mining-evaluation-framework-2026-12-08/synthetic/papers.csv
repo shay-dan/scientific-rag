@@ -1,0 +1,12 @@
+question_id,paper_key,identity_status,identifiers,merged_by,sources,title,year,label,judged,known_positive,configuration_ids,plan_ids,query_ids,search_ids,occurrences,best_rank
+SQ1,arxiv:2401.00002,identified,arxiv:2401.00002,,arxiv,Synthetic method study,2024,2,True,False,A;C,SQ1:A;SQ1:C,SQ1.A.2;SQ1.C.2,SQ1.A.2;SQ1.C.2,2,1
+SQ1,arxiv:2401.00003,identified,arxiv:2401.00003,,arxiv,Synthetic arXiv-DOI record,2024,,False,False,C,SQ1:C,SQ1.C.2,SQ1.C.2,1,2
+SQ1,pmid:1001,identified,arxiv:2401.00001;doi:10.5555/syn.a1;pmid:1001,arxiv;doi;pmid,arxiv;pubmed,Synthetic trial of compound A,2024,3,True,True,A;B;C,SQ1:A;SQ1:B;SQ1:C,SQ1.A.1;SQ1.A.2;SQ1.B.1;SQ1.C.1,SQ1.A.1;SQ1.A.2;SQ1.B.1;SQ1.C.1,4,1
+SQ1,pmid:1002,identified,pmid:1002,,pubmed,Synthetic background review,2024,1,True,False,A;B;C,SQ1:A;SQ1:B;SQ1:C,SQ1.A.1;SQ1.B.1;SQ1.C.4,SQ1.A.1;SQ1.B.1;SQ1.C.4,3,2
+SQ1,pmid:1003,identified,pmid:1003,,pubmed,Synthetic unrelated cohort,2024,0,True,False,A,SQ1:A,SQ1.A.1,SQ1.A.1,1,3
+SQ1,pmid:1004,identified,pmid:1004,,pubmed,Synthetic comparator trial,2024,2,True,True,B;C,SQ1:B;SQ1:C,SQ1.B.1;SQ1.C.1,SQ1.B.1;SQ1.C.1,2,2
+SQ1,pmid:1005,identified,pmid:1005,,pubmed,Synthetic reserve-only record,2024,,False,False,C,SQ1:C,SQ1.C.4,SQ1.C.4,1,1
+SQ1,unidentified:a2248160b000eda7,unidentified,,,pubmed,Synthetic record without any identifier,2024,,False,False,C,SQ1:C,SQ1.C.1,SQ1.C.1,1,3
+SQ2,pmid:1001,identified,arxiv:2401.00001;doi:10.5555/syn.a1;pmid:1001,arxiv;doi;pmid,arxiv;pubmed,Synthetic trial of compound A,2024,2,True,False,A,SQ2:A,SQ2.A.1,SQ2.A.1,1,1
+SQ2,pmid:1006,conflict,doi:10.5555/syn.conflict;pmid:1006,,pubmed,Synthetic conflicting DOI one,2024,0,True,False,A,SQ2:A,SQ2.A.1,SQ2.A.1,1,2
+SQ2,pmid:1007,conflict,doi:10.5555/syn.conflict;pmid:1007,,pubmed,Synthetic conflicting DOI two,2024,,False,False,B,SQ2:B,SQ2.B.1,SQ2.B.1,1,1

@@ -1,0 +1,1 @@
+Re-tabulation of evaluation/planning-mining-2026-12-01. Labels are the study's 106 UNREVIEWED model judgments (question-level 'overall' grade); they are not gold labels. All five arms reuse one fixed plan per question (shared generation group), so arms are paired, not independent.

@@ -1,0 +1,41 @@
+{
+  "generations": [
+    {
+      "configuration_ids": [
+        "broad",
+        "minimal",
+        "precise",
+        "relaxed",
+        "scoped"
+      ],
+      "generation_group": "planning-mining-2026-12-01:fixed-plans",
+      "independent": false,
+      "note": "shared generation: arms are paired, not independent"
+    }
+  ],
+  "identity": {
+    "conflicts": [],
+    "cross_identifier_merges": 0,
+    "invalid_identifiers": [],
+    "papers": 106,
+    "possible_duplicates": [],
+    "statuses": {
+      "identified": 106
+    }
+  },
+  "judgments": {
+    "by_assessor_kind": {
+      "model (unreviewed)": 106
+    },
+    "conflicts": [],
+    "explicit_unjudged_pairs": 0,
+    "gold_judgments": 0,
+    "judged_pairs": 106,
+    "judgments": 106,
+    "known_positives": {},
+    "non_gold_judgments": 106,
+    "unmatched": [],
+    "unmatched_concept_annotations": [],
+    "unparseable_known_positives": []
+  }
+}

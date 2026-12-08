@@ -1,0 +1,3 @@
+question_id,text,concepts,comparators
+SQ1,Synthetic question one?,compound A;serum marker,placebo
+SQ2,Synthetic question two?,,

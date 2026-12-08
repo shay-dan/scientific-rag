@@ -1,0 +1,361 @@
+configuration_id,question_id,metric,value,numerator,denominator,excluded,note
+broad,Q1,searches,3,,,0,
+broad,Q1,searches_not_executed,0,,,0,planned but not run (e.g. unactivated reserves)
+broad,Q1,searches_attempted,3,,,0,
+broad,Q1,reserve_searches_executed,0,,,0,
+broad,Q1,compilation_failure_rate,0.0,0,3,0,compile_failed / searches excluding not_executed
+broad,Q1,request_failure_rate,0.0,0,3,0,request_failed / submitted searches
+broad,Q1,zero_result_rate,0.0,0,3,0,zero_results / answered searches
+broad,Q1,occurrences,20,,,0,
+broad,Q1,lost_records,0,,,0,returned identifiers without parseable records; excluded from occurrences
+broad,Q1,unique_papers,7,,,0,
+broad,Q1,unidentified_papers,0,,,0,no valid identifier; each counted as a distinct paper
+broad,Q1,duplicate_rate,0.65,13,20,0,(occurrences - unique papers) / occurrences
+broad,Q1,judged_papers,7,,,0,
+broad,Q1,unjudged_papers,0,,,0,
+broad,Q1,judgment_coverage,1.0,7,7,0,judged / unique papers
+broad,Q1,unique_relevant_papers,1,,,0,label >= 2
+broad,Q1,unique_direct_papers,1,,,0,label == 3
+broad,Q1,unique_background_papers,6,,,0,
+broad,Q1,precision_among_judged,0.14285714285714285,1,7,0,label>=2 / judged; unjudged excluded
+broad,Q1,direct_precision_among_judged,0.14285714285714285,1,7,0,label==3 / judged; unjudged excluded
+broad,Q1,known_positive_recall,,0,0,1,reference-set recall; references are not exhaustive; excluded = questions without references; undefined: zero denominator
+broad,Q1,relevant_per_allocated_slot,0.05,1,20,0,unique relevant / record slots of executed or failed searches
+broad,Q1,relevant_per_executed_search,0.3333333333333333,1,3,0,unique relevant / submitted searches
+broad,Q1,unique_papers_per_executed_search,2.3333333333333335,7,3,0,
+broad,Q2,searches,4,,,0,
+broad,Q2,searches_not_executed,0,,,0,planned but not run (e.g. unactivated reserves)
+broad,Q2,searches_attempted,4,,,0,
+broad,Q2,reserve_searches_executed,0,,,0,
+broad,Q2,compilation_failure_rate,0.0,0,4,0,compile_failed / searches excluding not_executed
+broad,Q2,request_failure_rate,0.0,0,4,0,request_failed / submitted searches
+broad,Q2,zero_result_rate,0.0,0,4,0,zero_results / answered searches
+broad,Q2,occurrences,20,,,0,
+broad,Q2,lost_records,0,,,0,returned identifiers without parseable records; excluded from occurrences
+broad,Q2,unique_papers,5,,,0,
+broad,Q2,unidentified_papers,0,,,0,no valid identifier; each counted as a distinct paper
+broad,Q2,duplicate_rate,0.75,15,20,0,(occurrences - unique papers) / occurrences
+broad,Q2,judged_papers,5,,,0,
+broad,Q2,unjudged_papers,0,,,0,
+broad,Q2,judgment_coverage,1.0,5,5,0,judged / unique papers
+broad,Q2,unique_relevant_papers,4,,,0,label >= 2
+broad,Q2,unique_direct_papers,0,,,0,label == 3
+broad,Q2,unique_background_papers,1,,,0,
+broad,Q2,precision_among_judged,0.8,4,5,0,label>=2 / judged; unjudged excluded
+broad,Q2,direct_precision_among_judged,0.0,0,5,0,label==3 / judged; unjudged excluded
+broad,Q2,known_positive_recall,,0,0,1,reference-set recall; references are not exhaustive; excluded = questions without references; undefined: zero denominator
+broad,Q2,relevant_per_allocated_slot,0.2,4,20,0,unique relevant / record slots of executed or failed searches
+broad,Q2,relevant_per_executed_search,1.0,4,4,0,unique relevant / submitted searches
+broad,Q2,unique_papers_per_executed_search,1.25,5,4,0,
+broad,Q3,searches,3,,,0,
+broad,Q3,searches_not_executed,0,,,0,planned but not run (e.g. unactivated reserves)
+broad,Q3,searches_attempted,3,,,0,
+broad,Q3,reserve_searches_executed,0,,,0,
+broad,Q3,compilation_failure_rate,0.0,0,3,0,compile_failed / searches excluding not_executed
+broad,Q3,request_failure_rate,0.0,0,3,0,request_failed / submitted searches
+broad,Q3,zero_result_rate,0.0,0,3,0,zero_results / answered searches
+broad,Q3,occurrences,20,,,0,
+broad,Q3,lost_records,0,,,0,returned identifiers without parseable records; excluded from occurrences
+broad,Q3,unique_papers,7,,,0,
+broad,Q3,unidentified_papers,0,,,0,no valid identifier; each counted as a distinct paper
+broad,Q3,duplicate_rate,0.65,13,20,0,(occurrences - unique papers) / occurrences
+broad,Q3,judged_papers,7,,,0,
+broad,Q3,unjudged_papers,0,,,0,
+broad,Q3,judgment_coverage,1.0,7,7,0,judged / unique papers
+broad,Q3,unique_relevant_papers,3,,,0,label >= 2
+broad,Q3,unique_direct_papers,3,,,0,label == 3
+broad,Q3,unique_background_papers,4,,,0,
+broad,Q3,precision_among_judged,0.42857142857142855,3,7,0,label>=2 / judged; unjudged excluded
+broad,Q3,direct_precision_among_judged,0.42857142857142855,3,7,0,label==3 / judged; unjudged excluded
+broad,Q3,known_positive_recall,,0,0,1,reference-set recall; references are not exhaustive; excluded = questions without references; undefined: zero denominator
+broad,Q3,relevant_per_allocated_slot,0.15,3,20,0,unique relevant / record slots of executed or failed searches
+broad,Q3,relevant_per_executed_search,1.0,3,3,0,unique relevant / submitted searches
+broad,Q3,unique_papers_per_executed_search,2.3333333333333335,7,3,0,
+minimal,Q1,searches,3,,,0,
+minimal,Q1,searches_not_executed,0,,,0,planned but not run (e.g. unactivated reserves)
+minimal,Q1,searches_attempted,3,,,0,
+minimal,Q1,reserve_searches_executed,0,,,0,
+minimal,Q1,compilation_failure_rate,0.0,0,3,0,compile_failed / searches excluding not_executed
+minimal,Q1,request_failure_rate,0.0,0,3,0,request_failed / submitted searches
+minimal,Q1,zero_result_rate,0.3333333333333333,1,3,0,zero_results / answered searches
+minimal,Q1,occurrences,7,,,0,
+minimal,Q1,lost_records,0,,,0,returned identifiers without parseable records; excluded from occurrences
+minimal,Q1,unique_papers,7,,,0,
+minimal,Q1,unidentified_papers,0,,,0,no valid identifier; each counted as a distinct paper
+minimal,Q1,duplicate_rate,0.0,0,7,0,(occurrences - unique papers) / occurrences
+minimal,Q1,judged_papers,7,,,0,
+minimal,Q1,unjudged_papers,0,,,0,
+minimal,Q1,judgment_coverage,1.0,7,7,0,judged / unique papers
+minimal,Q1,unique_relevant_papers,4,,,0,label >= 2
+minimal,Q1,unique_direct_papers,2,,,0,label == 3
+minimal,Q1,unique_background_papers,1,,,0,
+minimal,Q1,precision_among_judged,0.5714285714285714,4,7,0,label>=2 / judged; unjudged excluded
+minimal,Q1,direct_precision_among_judged,0.2857142857142857,2,7,0,label==3 / judged; unjudged excluded
+minimal,Q1,known_positive_recall,,0,0,1,reference-set recall; references are not exhaustive; excluded = questions without references; undefined: zero denominator
+minimal,Q1,relevant_per_allocated_slot,0.2,4,20,0,unique relevant / record slots of executed or failed searches
+minimal,Q1,relevant_per_executed_search,1.3333333333333333,4,3,0,unique relevant / submitted searches
+minimal,Q1,unique_papers_per_executed_search,2.3333333333333335,7,3,0,
+minimal,Q2,searches,4,,,0,
+minimal,Q2,searches_not_executed,0,,,0,planned but not run (e.g. unactivated reserves)
+minimal,Q2,searches_attempted,4,,,0,
+minimal,Q2,reserve_searches_executed,0,,,0,
+minimal,Q2,compilation_failure_rate,0.0,0,4,0,compile_failed / searches excluding not_executed
+minimal,Q2,request_failure_rate,0.0,0,4,0,request_failed / submitted searches
+minimal,Q2,zero_result_rate,0.25,1,4,0,zero_results / answered searches
+minimal,Q2,occurrences,11,,,0,
+minimal,Q2,lost_records,0,,,0,returned identifiers without parseable records; excluded from occurrences
+minimal,Q2,unique_papers,11,,,0,
+minimal,Q2,unidentified_papers,0,,,0,no valid identifier; each counted as a distinct paper
+minimal,Q2,duplicate_rate,0.0,0,11,0,(occurrences - unique papers) / occurrences
+minimal,Q2,judged_papers,11,,,0,
+minimal,Q2,unjudged_papers,0,,,0,
+minimal,Q2,judgment_coverage,1.0,11,11,0,judged / unique papers
+minimal,Q2,unique_relevant_papers,7,,,0,label >= 2
+minimal,Q2,unique_direct_papers,0,,,0,label == 3
+minimal,Q2,unique_background_papers,4,,,0,
+minimal,Q2,precision_among_judged,0.6363636363636364,7,11,0,label>=2 / judged; unjudged excluded
+minimal,Q2,direct_precision_among_judged,0.0,0,11,0,label==3 / judged; unjudged excluded
+minimal,Q2,known_positive_recall,,0,0,1,reference-set recall; references are not exhaustive; excluded = questions without references; undefined: zero denominator
+minimal,Q2,relevant_per_allocated_slot,0.35,7,20,0,unique relevant / record slots of executed or failed searches
+minimal,Q2,relevant_per_executed_search,1.75,7,4,0,unique relevant / submitted searches
+minimal,Q2,unique_papers_per_executed_search,2.75,11,4,0,
+minimal,Q3,searches,3,,,0,
+minimal,Q3,searches_not_executed,0,,,0,planned but not run (e.g. unactivated reserves)
+minimal,Q3,searches_attempted,3,,,0,
+minimal,Q3,reserve_searches_executed,0,,,0,
+minimal,Q3,compilation_failure_rate,0.0,0,3,0,compile_failed / searches excluding not_executed
+minimal,Q3,request_failure_rate,0.0,0,3,0,request_failed / submitted searches
+minimal,Q3,zero_result_rate,0.6666666666666666,2,3,0,zero_results / answered searches
+minimal,Q3,occurrences,7,,,0,
+minimal,Q3,lost_records,0,,,0,returned identifiers without parseable records; excluded from occurrences
+minimal,Q3,unique_papers,7,,,0,
+minimal,Q3,unidentified_papers,0,,,0,no valid identifier; each counted as a distinct paper
+minimal,Q3,duplicate_rate,0.0,0,7,0,(occurrences - unique papers) / occurrences
+minimal,Q3,judged_papers,7,,,0,
+minimal,Q3,unjudged_papers,0,,,0,
+minimal,Q3,judgment_coverage,1.0,7,7,0,judged / unique papers
+minimal,Q3,unique_relevant_papers,6,,,0,label >= 2
+minimal,Q3,unique_direct_papers,3,,,0,label == 3
+minimal,Q3,unique_background_papers,1,,,0,
+minimal,Q3,precision_among_judged,0.8571428571428571,6,7,0,label>=2 / judged; unjudged excluded
+minimal,Q3,direct_precision_among_judged,0.42857142857142855,3,7,0,label==3 / judged; unjudged excluded
+minimal,Q3,known_positive_recall,,0,0,1,reference-set recall; references are not exhaustive; excluded = questions without references; undefined: zero denominator
+minimal,Q3,relevant_per_allocated_slot,0.3,6,20,0,unique relevant / record slots of executed or failed searches
+minimal,Q3,relevant_per_executed_search,2.0,6,3,0,unique relevant / submitted searches
+minimal,Q3,unique_papers_per_executed_search,2.3333333333333335,7,3,0,
+precise,Q1,searches,3,,,0,
+precise,Q1,searches_not_executed,0,,,0,planned but not run (e.g. unactivated reserves)
+precise,Q1,searches_attempted,3,,,0,
+precise,Q1,reserve_searches_executed,0,,,0,
+precise,Q1,compilation_failure_rate,0.0,0,3,0,compile_failed / searches excluding not_executed
+precise,Q1,request_failure_rate,0.0,0,3,0,request_failed / submitted searches
+precise,Q1,zero_result_rate,0.0,0,3,0,zero_results / answered searches
+precise,Q1,occurrences,20,,,0,
+precise,Q1,lost_records,0,,,0,returned identifiers without parseable records; excluded from occurrences
+precise,Q1,unique_papers,17,,,0,
+precise,Q1,unidentified_papers,0,,,0,no valid identifier; each counted as a distinct paper
+precise,Q1,duplicate_rate,0.15,3,20,0,(occurrences - unique papers) / occurrences
+precise,Q1,judged_papers,17,,,0,
+precise,Q1,unjudged_papers,0,,,0,
+precise,Q1,judgment_coverage,1.0,17,17,0,judged / unique papers
+precise,Q1,unique_relevant_papers,3,,,0,label >= 2
+precise,Q1,unique_direct_papers,1,,,0,label == 3
+precise,Q1,unique_background_papers,11,,,0,
+precise,Q1,precision_among_judged,0.17647058823529413,3,17,0,label>=2 / judged; unjudged excluded
+precise,Q1,direct_precision_among_judged,0.058823529411764705,1,17,0,label==3 / judged; unjudged excluded
+precise,Q1,known_positive_recall,,0,0,1,reference-set recall; references are not exhaustive; excluded = questions without references; undefined: zero denominator
+precise,Q1,relevant_per_allocated_slot,0.15,3,20,0,unique relevant / record slots of executed or failed searches
+precise,Q1,relevant_per_executed_search,1.0,3,3,0,unique relevant / submitted searches
+precise,Q1,unique_papers_per_executed_search,5.666666666666667,17,3,0,
+precise,Q2,searches,4,,,0,
+precise,Q2,searches_not_executed,0,,,0,planned but not run (e.g. unactivated reserves)
+precise,Q2,searches_attempted,4,,,0,
+precise,Q2,reserve_searches_executed,0,,,0,
+precise,Q2,compilation_failure_rate,0.0,0,4,0,compile_failed / searches excluding not_executed
+precise,Q2,request_failure_rate,0.0,0,4,0,request_failed / submitted searches
+precise,Q2,zero_result_rate,0.0,0,4,0,zero_results / answered searches
+precise,Q2,occurrences,20,,,0,
+precise,Q2,lost_records,0,,,0,returned identifiers without parseable records; excluded from occurrences
+precise,Q2,unique_papers,10,,,0,
+precise,Q2,unidentified_papers,0,,,0,no valid identifier; each counted as a distinct paper
+precise,Q2,duplicate_rate,0.5,10,20,0,(occurrences - unique papers) / occurrences
+precise,Q2,judged_papers,10,,,0,
+precise,Q2,unjudged_papers,0,,,0,
+precise,Q2,judgment_coverage,1.0,10,10,0,judged / unique papers
+precise,Q2,unique_relevant_papers,9,,,0,label >= 2
+precise,Q2,unique_direct_papers,0,,,0,label == 3
+precise,Q2,unique_background_papers,1,,,0,
+precise,Q2,precision_among_judged,0.9,9,10,0,label>=2 / judged; unjudged excluded
+precise,Q2,direct_precision_among_judged,0.0,0,10,0,label==3 / judged; unjudged excluded
+precise,Q2,known_positive_recall,,0,0,1,reference-set recall; references are not exhaustive; excluded = questions without references; undefined: zero denominator
+precise,Q2,relevant_per_allocated_slot,0.45,9,20,0,unique relevant / record slots of executed or failed searches
+precise,Q2,relevant_per_executed_search,2.25,9,4,0,unique relevant / submitted searches
+precise,Q2,unique_papers_per_executed_search,2.5,10,4,0,
+precise,Q3,searches,3,,,0,
+precise,Q3,searches_not_executed,0,,,0,planned but not run (e.g. unactivated reserves)
+precise,Q3,searches_attempted,3,,,0,
+precise,Q3,reserve_searches_executed,0,,,0,
+precise,Q3,compilation_failure_rate,0.0,0,3,0,compile_failed / searches excluding not_executed
+precise,Q3,request_failure_rate,0.0,0,3,0,request_failed / submitted searches
+precise,Q3,zero_result_rate,0.0,0,3,0,zero_results / answered searches
+precise,Q3,occurrences,20,,,0,
+precise,Q3,lost_records,0,,,0,returned identifiers without parseable records; excluded from occurrences
+precise,Q3,unique_papers,14,,,0,
+precise,Q3,unidentified_papers,0,,,0,no valid identifier; each counted as a distinct paper
+precise,Q3,duplicate_rate,0.3,6,20,0,(occurrences - unique papers) / occurrences
+precise,Q3,judged_papers,14,,,0,
+precise,Q3,unjudged_papers,0,,,0,
+precise,Q3,judgment_coverage,1.0,14,14,0,judged / unique papers
+precise,Q3,unique_relevant_papers,10,,,0,label >= 2
+precise,Q3,unique_direct_papers,8,,,0,label == 3
+precise,Q3,unique_background_papers,4,,,0,
+precise,Q3,precision_among_judged,0.7142857142857143,10,14,0,label>=2 / judged; unjudged excluded
+precise,Q3,direct_precision_among_judged,0.5714285714285714,8,14,0,label==3 / judged; unjudged excluded
+precise,Q3,known_positive_recall,,0,0,1,reference-set recall; references are not exhaustive; excluded = questions without references; undefined: zero denominator
+precise,Q3,relevant_per_allocated_slot,0.5,10,20,0,unique relevant / record slots of executed or failed searches
+precise,Q3,relevant_per_executed_search,3.3333333333333335,10,3,0,unique relevant / submitted searches
+precise,Q3,unique_papers_per_executed_search,4.666666666666667,14,3,0,
+relaxed,Q1,searches,3,,,0,
+relaxed,Q1,searches_not_executed,0,,,0,planned but not run (e.g. unactivated reserves)
+relaxed,Q1,searches_attempted,3,,,0,
+relaxed,Q1,reserve_searches_executed,0,,,0,
+relaxed,Q1,compilation_failure_rate,0.0,0,3,0,compile_failed / searches excluding not_executed
+relaxed,Q1,request_failure_rate,0.0,0,3,0,request_failed / submitted searches
+relaxed,Q1,zero_result_rate,0.0,0,3,0,zero_results / answered searches
+relaxed,Q1,occurrences,20,,,0,
+relaxed,Q1,lost_records,0,,,0,returned identifiers without parseable records; excluded from occurrences
+relaxed,Q1,unique_papers,8,,,0,
+relaxed,Q1,unidentified_papers,0,,,0,no valid identifier; each counted as a distinct paper
+relaxed,Q1,duplicate_rate,0.6,12,20,0,(occurrences - unique papers) / occurrences
+relaxed,Q1,judged_papers,8,,,0,
+relaxed,Q1,unjudged_papers,0,,,0,
+relaxed,Q1,judgment_coverage,1.0,8,8,0,judged / unique papers
+relaxed,Q1,unique_relevant_papers,0,,,0,label >= 2
+relaxed,Q1,unique_direct_papers,0,,,0,label == 3
+relaxed,Q1,unique_background_papers,8,,,0,
+relaxed,Q1,precision_among_judged,0.0,0,8,0,label>=2 / judged; unjudged excluded
+relaxed,Q1,direct_precision_among_judged,0.0,0,8,0,label==3 / judged; unjudged excluded
+relaxed,Q1,known_positive_recall,,0,0,1,reference-set recall; references are not exhaustive; excluded = questions without references; undefined: zero denominator
+relaxed,Q1,relevant_per_allocated_slot,0.0,0,20,0,unique relevant / record slots of executed or failed searches
+relaxed,Q1,relevant_per_executed_search,0.0,0,3,0,unique relevant / submitted searches
+relaxed,Q1,unique_papers_per_executed_search,2.6666666666666665,8,3,0,
+relaxed,Q2,searches,4,,,0,
+relaxed,Q2,searches_not_executed,0,,,0,planned but not run (e.g. unactivated reserves)
+relaxed,Q2,searches_attempted,4,,,0,
+relaxed,Q2,reserve_searches_executed,0,,,0,
+relaxed,Q2,compilation_failure_rate,0.0,0,4,0,compile_failed / searches excluding not_executed
+relaxed,Q2,request_failure_rate,0.0,0,4,0,request_failed / submitted searches
+relaxed,Q2,zero_result_rate,0.0,0,4,0,zero_results / answered searches
+relaxed,Q2,occurrences,20,,,0,
+relaxed,Q2,lost_records,0,,,0,returned identifiers without parseable records; excluded from occurrences
+relaxed,Q2,unique_papers,5,,,0,
+relaxed,Q2,unidentified_papers,0,,,0,no valid identifier; each counted as a distinct paper
+relaxed,Q2,duplicate_rate,0.75,15,20,0,(occurrences - unique papers) / occurrences
+relaxed,Q2,judged_papers,5,,,0,
+relaxed,Q2,unjudged_papers,0,,,0,
+relaxed,Q2,judgment_coverage,1.0,5,5,0,judged / unique papers
+relaxed,Q2,unique_relevant_papers,5,,,0,label >= 2
+relaxed,Q2,unique_direct_papers,0,,,0,label == 3
+relaxed,Q2,unique_background_papers,0,,,0,
+relaxed,Q2,precision_among_judged,1.0,5,5,0,label>=2 / judged; unjudged excluded
+relaxed,Q2,direct_precision_among_judged,0.0,0,5,0,label==3 / judged; unjudged excluded
+relaxed,Q2,known_positive_recall,,0,0,1,reference-set recall; references are not exhaustive; excluded = questions without references; undefined: zero denominator
+relaxed,Q2,relevant_per_allocated_slot,0.25,5,20,0,unique relevant / record slots of executed or failed searches
+relaxed,Q2,relevant_per_executed_search,1.25,5,4,0,unique relevant / submitted searches
+relaxed,Q2,unique_papers_per_executed_search,1.25,5,4,0,
+relaxed,Q3,searches,3,,,0,
+relaxed,Q3,searches_not_executed,0,,,0,planned but not run (e.g. unactivated reserves)
+relaxed,Q3,searches_attempted,3,,,0,
+relaxed,Q3,reserve_searches_executed,0,,,0,
+relaxed,Q3,compilation_failure_rate,0.0,0,3,0,compile_failed / searches excluding not_executed
+relaxed,Q3,request_failure_rate,0.0,0,3,0,request_failed / submitted searches
+relaxed,Q3,zero_result_rate,0.0,0,3,0,zero_results / answered searches
+relaxed,Q3,occurrences,20,,,0,
+relaxed,Q3,lost_records,0,,,0,returned identifiers without parseable records; excluded from occurrences
+relaxed,Q3,unique_papers,7,,,0,
+relaxed,Q3,unidentified_papers,0,,,0,no valid identifier; each counted as a distinct paper
+relaxed,Q3,duplicate_rate,0.65,13,20,0,(occurrences - unique papers) / occurrences
+relaxed,Q3,judged_papers,7,,,0,
+relaxed,Q3,unjudged_papers,0,,,0,
+relaxed,Q3,judgment_coverage,1.0,7,7,0,judged / unique papers
+relaxed,Q3,unique_relevant_papers,5,,,0,label >= 2
+relaxed,Q3,unique_direct_papers,1,,,0,label == 3
+relaxed,Q3,unique_background_papers,2,,,0,
+relaxed,Q3,precision_among_judged,0.7142857142857143,5,7,0,label>=2 / judged; unjudged excluded
+relaxed,Q3,direct_precision_among_judged,0.14285714285714285,1,7,0,label==3 / judged; unjudged excluded
+relaxed,Q3,known_positive_recall,,0,0,1,reference-set recall; references are not exhaustive; excluded = questions without references; undefined: zero denominator
+relaxed,Q3,relevant_per_allocated_slot,0.25,5,20,0,unique relevant / record slots of executed or failed searches
+relaxed,Q3,relevant_per_executed_search,1.6666666666666667,5,3,0,unique relevant / submitted searches
+relaxed,Q3,unique_papers_per_executed_search,2.3333333333333335,7,3,0,
+scoped,Q1,searches,3,,,0,
+scoped,Q1,searches_not_executed,0,,,0,planned but not run (e.g. unactivated reserves)
+scoped,Q1,searches_attempted,3,,,0,
+scoped,Q1,reserve_searches_executed,0,,,0,
+scoped,Q1,compilation_failure_rate,0.0,0,3,0,compile_failed / searches excluding not_executed
+scoped,Q1,request_failure_rate,0.0,0,3,0,request_failed / submitted searches
+scoped,Q1,zero_result_rate,0.0,0,3,0,zero_results / answered searches
+scoped,Q1,occurrences,8,,,0,
+scoped,Q1,lost_records,0,,,0,returned identifiers without parseable records; excluded from occurrences
+scoped,Q1,unique_papers,8,,,0,
+scoped,Q1,unidentified_papers,0,,,0,no valid identifier; each counted as a distinct paper
+scoped,Q1,duplicate_rate,0.0,0,8,0,(occurrences - unique papers) / occurrences
+scoped,Q1,judged_papers,8,,,0,
+scoped,Q1,unjudged_papers,0,,,0,
+scoped,Q1,judgment_coverage,1.0,8,8,0,judged / unique papers
+scoped,Q1,unique_relevant_papers,7,,,0,label >= 2
+scoped,Q1,unique_direct_papers,4,,,0,label == 3
+scoped,Q1,unique_background_papers,1,,,0,
+scoped,Q1,precision_among_judged,0.875,7,8,0,label>=2 / judged; unjudged excluded
+scoped,Q1,direct_precision_among_judged,0.5,4,8,0,label==3 / judged; unjudged excluded
+scoped,Q1,known_positive_recall,,0,0,1,reference-set recall; references are not exhaustive; excluded = questions without references; undefined: zero denominator
+scoped,Q1,relevant_per_allocated_slot,0.35,7,20,0,unique relevant / record slots of executed or failed searches
+scoped,Q1,relevant_per_executed_search,2.3333333333333335,7,3,0,unique relevant / submitted searches
+scoped,Q1,unique_papers_per_executed_search,2.6666666666666665,8,3,0,
+scoped,Q2,searches,4,,,0,
+scoped,Q2,searches_not_executed,0,,,0,planned but not run (e.g. unactivated reserves)
+scoped,Q2,searches_attempted,4,,,0,
+scoped,Q2,reserve_searches_executed,0,,,0,
+scoped,Q2,compilation_failure_rate,0.0,0,4,0,compile_failed / searches excluding not_executed
+scoped,Q2,request_failure_rate,0.0,0,4,0,request_failed / submitted searches
+scoped,Q2,zero_result_rate,0.0,0,4,0,zero_results / answered searches
+scoped,Q2,occurrences,19,,,0,
+scoped,Q2,lost_records,0,,,0,returned identifiers without parseable records; excluded from occurrences
+scoped,Q2,unique_papers,18,,,0,
+scoped,Q2,unidentified_papers,0,,,0,no valid identifier; each counted as a distinct paper
+scoped,Q2,duplicate_rate,0.05263157894736842,1,19,0,(occurrences - unique papers) / occurrences
+scoped,Q2,judged_papers,18,,,0,
+scoped,Q2,unjudged_papers,0,,,0,
+scoped,Q2,judgment_coverage,1.0,18,18,0,judged / unique papers
+scoped,Q2,unique_relevant_papers,13,,,0,label >= 2
+scoped,Q2,unique_direct_papers,0,,,0,label == 3
+scoped,Q2,unique_background_papers,5,,,0,
+scoped,Q2,precision_among_judged,0.7222222222222222,13,18,0,label>=2 / judged; unjudged excluded
+scoped,Q2,direct_precision_among_judged,0.0,0,18,0,label==3 / judged; unjudged excluded
+scoped,Q2,known_positive_recall,,0,0,1,reference-set recall; references are not exhaustive; excluded = questions without references; undefined: zero denominator
+scoped,Q2,relevant_per_allocated_slot,0.65,13,20,0,unique relevant / record slots of executed or failed searches
+scoped,Q2,relevant_per_executed_search,3.25,13,4,0,unique relevant / submitted searches
+scoped,Q2,unique_papers_per_executed_search,4.5,18,4,0,
+scoped,Q3,searches,3,,,0,
+scoped,Q3,searches_not_executed,0,,,0,planned but not run (e.g. unactivated reserves)
+scoped,Q3,searches_attempted,3,,,0,
+scoped,Q3,reserve_searches_executed,0,,,0,
+scoped,Q3,compilation_failure_rate,0.0,0,3,0,compile_failed / searches excluding not_executed
+scoped,Q3,request_failure_rate,0.0,0,3,0,request_failed / submitted searches
+scoped,Q3,zero_result_rate,0.3333333333333333,1,3,0,zero_results / answered searches
+scoped,Q3,occurrences,14,,,0,
+scoped,Q3,lost_records,0,,,0,returned identifiers without parseable records; excluded from occurrences
+scoped,Q3,unique_papers,13,,,0,
+scoped,Q3,unidentified_papers,0,,,0,no valid identifier; each counted as a distinct paper
+scoped,Q3,duplicate_rate,0.07142857142857142,1,14,0,(occurrences - unique papers) / occurrences
+scoped,Q3,judged_papers,13,,,0,
+scoped,Q3,unjudged_papers,0,,,0,
+scoped,Q3,judgment_coverage,1.0,13,13,0,judged / unique papers
+scoped,Q3,unique_relevant_papers,10,,,0,label >= 2
+scoped,Q3,unique_direct_papers,6,,,0,label == 3
+scoped,Q3,unique_background_papers,3,,,0,
+scoped,Q3,precision_among_judged,0.7692307692307693,10,13,0,label>=2 / judged; unjudged excluded
+scoped,Q3,direct_precision_among_judged,0.46153846153846156,6,13,0,label==3 / judged; unjudged excluded
+scoped,Q3,known_positive_recall,,0,0,1,reference-set recall; references are not exhaustive; excluded = questions without references; undefined: zero denominator
+scoped,Q3,relevant_per_allocated_slot,0.5,10,20,0,unique relevant / record slots of executed or failed searches
+scoped,Q3,relevant_per_executed_search,3.3333333333333335,10,3,0,unique relevant / submitted searches
+scoped,Q3,unique_papers_per_executed_search,4.333333333333333,13,3,0,

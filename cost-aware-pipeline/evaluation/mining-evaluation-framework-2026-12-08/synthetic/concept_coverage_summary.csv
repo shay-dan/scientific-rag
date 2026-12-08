@@ -1,0 +1,7 @@
+configuration_id,question_id,kind,declared,assessed,covered,unassessed,coverage_of_assessed,coverage_of_declared_lower_bound
+A,SQ1,comparator,1,0,0,1,,0.0
+A,SQ1,concept,2,2,1,0,0.5,0.5
+B,SQ1,comparator,1,0,0,1,,0.0
+B,SQ1,concept,2,2,2,0,1.0,1.0
+C,SQ1,comparator,1,0,0,1,,0.0
+C,SQ1,concept,2,2,2,0,1.0,1.0

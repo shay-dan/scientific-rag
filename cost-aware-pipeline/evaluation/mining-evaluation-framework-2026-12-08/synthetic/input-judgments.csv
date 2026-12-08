@@ -1,0 +1,10 @@
+question_id,paper_ref,label,assessor,assessor_kind,reviewed,rationale
+SQ1,pmid:1001,3,synthetic-fixture,synthetic,False,SYNTHETIC ENGINEERING FIXTURE - not scientific evidence
+SQ1,1002,1,synthetic-fixture,synthetic,False,SYNTHETIC ENGINEERING FIXTURE - not scientific evidence
+SQ1,PMID:1003,0,synthetic-fixture,synthetic,False,SYNTHETIC ENGINEERING FIXTURE - not scientific evidence
+SQ1,arxiv:2401.00002,2,synthetic-fixture,synthetic,False,SYNTHETIC ENGINEERING FIXTURE - not scientific evidence
+SQ1,https://pubmed.ncbi.nlm.nih.gov/1004/,2,synthetic-fixture,synthetic,False,SYNTHETIC ENGINEERING FIXTURE - not scientific evidence
+SQ1,pmid:1005,,synthetic-fixture,synthetic,False,SYNTHETIC ENGINEERING FIXTURE - not scientific evidence
+SQ2,pmid:1001,2,synthetic-fixture,synthetic,False,SYNTHETIC ENGINEERING FIXTURE - not scientific evidence
+SQ2,pmid:1006,0,synthetic-fixture,synthetic,False,SYNTHETIC ENGINEERING FIXTURE - not scientific evidence
+SQ1,pmid:424242,3,synthetic-fixture,synthetic,False,SYNTHETIC ENGINEERING FIXTURE - not scientific evidence

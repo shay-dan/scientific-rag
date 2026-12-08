@@ -1,0 +1,11 @@
+blind_id,question_id,question,title,abstract,label,rationale,annotator
+B427CF83DBE1D,SQ1,Synthetic question one?,Synthetic arXiv-DOI record,SYNTHETIC ENGINEERING FIXTURE - not scientific evidence. Placeholder abstract.,,,
+B14A62B5E8E4F,SQ1,Synthetic question one?,Synthetic trial of compound A,SYNTHETIC ENGINEERING FIXTURE - not scientific evidence. Placeholder abstract.,,,
+B7F19DA25D457,SQ1,Synthetic question one?,Synthetic comparator trial,SYNTHETIC ENGINEERING FIXTURE - not scientific evidence. Placeholder abstract.,,,
+B6029ED531FA6,SQ2,Synthetic question two?,Synthetic trial of compound A,SYNTHETIC ENGINEERING FIXTURE - not scientific evidence. Placeholder abstract.,,,
+BEBDACC3879D3,SQ1,Synthetic question one?,Synthetic method study,SYNTHETIC ENGINEERING FIXTURE - not scientific evidence. Placeholder abstract.,,,
+B96A5066AED26,SQ2,Synthetic question two?,Synthetic conflicting DOI one,SYNTHETIC ENGINEERING FIXTURE - not scientific evidence. Placeholder abstract.,,,
+B4E9EB9CD8CD7,SQ2,Synthetic question two?,Synthetic conflicting DOI two,SYNTHETIC ENGINEERING FIXTURE - not scientific evidence. Placeholder abstract.,,,
+B2E7BD3B26807,SQ1,Synthetic question one?,Synthetic background review,SYNTHETIC ENGINEERING FIXTURE - not scientific evidence. Placeholder abstract.,,,
+B86362C2CCA33,SQ1,Synthetic question one?,Synthetic unrelated cohort,SYNTHETIC ENGINEERING FIXTURE - not scientific evidence. Placeholder abstract.,,,
+B3580D7D281A1,SQ1,Synthetic question one?,Synthetic reserve-only record,SYNTHETIC ENGINEERING FIXTURE - not scientific evidence. Placeholder abstract.,,,

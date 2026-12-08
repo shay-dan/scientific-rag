@@ -1,0 +1,215 @@
+{
+  "annotation_sha256": "b823aff30d6c2fe9694c51e273cf62b4a3b577f54f559d13080726d9c41117d6",
+  "format": "mining-evaluation-blinding-key/v1",
+  "items": 10,
+  "mapping": {
+    "B14A62B5E8E4F": {
+      "configuration_ids": [
+        "A",
+        "B",
+        "C"
+      ],
+      "identifiers": "arxiv:2401.00001;doi:10.5555/syn.a1;pmid:1001",
+      "occurrences": 4,
+      "paper_key": "pmid:1001",
+      "plan_ids": [
+        "SQ1:A",
+        "SQ1:B",
+        "SQ1:C"
+      ],
+      "query_ids": [
+        "SQ1.A.1",
+        "SQ1.A.2",
+        "SQ1.B.1",
+        "SQ1.C.1"
+      ],
+      "question_id": "SQ1",
+      "search_ids": [
+        "SQ1.A.1",
+        "SQ1.A.2",
+        "SQ1.B.1",
+        "SQ1.C.1"
+      ]
+    },
+    "B2E7BD3B26807": {
+      "configuration_ids": [
+        "A",
+        "B",
+        "C"
+      ],
+      "identifiers": "pmid:1002",
+      "occurrences": 3,
+      "paper_key": "pmid:1002",
+      "plan_ids": [
+        "SQ1:A",
+        "SQ1:B",
+        "SQ1:C"
+      ],
+      "query_ids": [
+        "SQ1.A.1",
+        "SQ1.B.1",
+        "SQ1.C.4"
+      ],
+      "question_id": "SQ1",
+      "search_ids": [
+        "SQ1.A.1",
+        "SQ1.B.1",
+        "SQ1.C.4"
+      ]
+    },
+    "B3580D7D281A1": {
+      "configuration_ids": [
+        "C"
+      ],
+      "identifiers": "pmid:1005",
+      "occurrences": 1,
+      "paper_key": "pmid:1005",
+      "plan_ids": [
+        "SQ1:C"
+      ],
+      "query_ids": [
+        "SQ1.C.4"
+      ],
+      "question_id": "SQ1",
+      "search_ids": [
+        "SQ1.C.4"
+      ]
+    },
+    "B427CF83DBE1D": {
+      "configuration_ids": [
+        "C"
+      ],
+      "identifiers": "arxiv:2401.00003",
+      "occurrences": 1,
+      "paper_key": "arxiv:2401.00003",
+      "plan_ids": [
+        "SQ1:C"
+      ],
+      "query_ids": [
+        "SQ1.C.2"
+      ],
+      "question_id": "SQ1",
+      "search_ids": [
+        "SQ1.C.2"
+      ]
+    },
+    "B4E9EB9CD8CD7": {
+      "configuration_ids": [
+        "B"
+      ],
+      "identifiers": "doi:10.5555/syn.conflict;pmid:1007",
+      "occurrences": 1,
+      "paper_key": "pmid:1007",
+      "plan_ids": [
+        "SQ2:B"
+      ],
+      "query_ids": [
+        "SQ2.B.1"
+      ],
+      "question_id": "SQ2",
+      "search_ids": [
+        "SQ2.B.1"
+      ]
+    },
+    "B6029ED531FA6": {
+      "configuration_ids": [
+        "A"
+      ],
+      "identifiers": "arxiv:2401.00001;doi:10.5555/syn.a1;pmid:1001",
+      "occurrences": 1,
+      "paper_key": "pmid:1001",
+      "plan_ids": [
+        "SQ2:A"
+      ],
+      "query_ids": [
+        "SQ2.A.1"
+      ],
+      "question_id": "SQ2",
+      "search_ids": [
+        "SQ2.A.1"
+      ]
+    },
+    "B7F19DA25D457": {
+      "configuration_ids": [
+        "B",
+        "C"
+      ],
+      "identifiers": "pmid:1004",
+      "occurrences": 2,
+      "paper_key": "pmid:1004",
+      "plan_ids": [
+        "SQ1:B",
+        "SQ1:C"
+      ],
+      "query_ids": [
+        "SQ1.B.1",
+        "SQ1.C.1"
+      ],
+      "question_id": "SQ1",
+      "search_ids": [
+        "SQ1.B.1",
+        "SQ1.C.1"
+      ]
+    },
+    "B86362C2CCA33": {
+      "configuration_ids": [
+        "A"
+      ],
+      "identifiers": "pmid:1003",
+      "occurrences": 1,
+      "paper_key": "pmid:1003",
+      "plan_ids": [
+        "SQ1:A"
+      ],
+      "query_ids": [
+        "SQ1.A.1"
+      ],
+      "question_id": "SQ1",
+      "search_ids": [
+        "SQ1.A.1"
+      ]
+    },
+    "B96A5066AED26": {
+      "configuration_ids": [
+        "A"
+      ],
+      "identifiers": "doi:10.5555/syn.conflict;pmid:1006",
+      "occurrences": 1,
+      "paper_key": "pmid:1006",
+      "plan_ids": [
+        "SQ2:A"
+      ],
+      "query_ids": [
+        "SQ2.A.1"
+      ],
+      "question_id": "SQ2",
+      "search_ids": [
+        "SQ2.A.1"
+      ]
+    },
+    "BEBDACC3879D3": {
+      "configuration_ids": [
+        "A",
+        "C"
+      ],
+      "identifiers": "arxiv:2401.00002",
+      "occurrences": 2,
+      "paper_key": "arxiv:2401.00002",
+      "plan_ids": [
+        "SQ1:A",
+        "SQ1:C"
+      ],
+      "query_ids": [
+        "SQ1.A.2",
+        "SQ1.C.2"
+      ],
+      "question_id": "SQ1",
+      "search_ids": [
+        "SQ1.A.2",
+        "SQ1.C.2"
+      ]
+    }
+  },
+  "seed": "synthetic-example-seed-v1",
+  "warning": "PRIVATE: do not share with annotators"
+}

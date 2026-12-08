@@ -1,0 +1,10 @@
+configuration_id,question_id,kind,concept,papers_in_scope,papers_annotated,papers_present,status,relevant_only
+A,SQ1,comparator,placebo,4,0,0,unassessed,False
+A,SQ1,concept,compound A,4,1,1,covered,False
+A,SQ1,concept,serum marker,4,1,0,not_observed,False
+B,SQ1,comparator,placebo,3,0,0,unassessed,False
+B,SQ1,concept,compound A,3,1,1,covered,False
+B,SQ1,concept,serum marker,3,2,1,covered,False
+C,SQ1,comparator,placebo,7,0,0,unassessed,False
+C,SQ1,concept,compound A,7,1,1,covered,False
+C,SQ1,concept,serum marker,7,2,1,covered,False

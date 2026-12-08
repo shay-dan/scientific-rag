@@ -1,0 +1,4 @@
+configuration_id,label,planner_prompt,schema,selector,query_strategy,generation_group,adaptive_policy
+A,prompt p1 / S0 / first_four,p1,s0,first_four,scoped,g1,
+B,prompt p1 / S2 / first_four,p1,s2,first_four,scoped,g1,
+C,prompt p1 / S2 / priority + reserve,p1,s2,priority,scoped,g1,reserve

@@ -1,0 +1,64 @@
+{
+  "generations": [
+    {
+      "configuration_ids": [
+        "A",
+        "B",
+        "C"
+      ],
+      "generation_group": "g1",
+      "independent": false,
+      "note": "shared generation: arms are paired, not independent"
+    }
+  ],
+  "identity": {
+    "conflicts": [
+      {
+        "component": [
+          "doi:10.5555/syn.conflict",
+          "pmid:1006",
+          "pmid:1007"
+        ],
+        "reason": "distinct identifiers of the same kind would be merged",
+        "resolution": "not merged; records keyed by native identifier"
+      }
+    ],
+    "cross_identifier_merges": 1,
+    "invalid_identifiers": [],
+    "papers": 10,
+    "possible_duplicates": [],
+    "statuses": {
+      "conflict": 2,
+      "identified": 7,
+      "unidentified": 1
+    }
+  },
+  "judgments": {
+    "by_assessor_kind": {
+      "synthetic (unreviewed)": 9
+    },
+    "conflicts": [],
+    "explicit_unjudged_pairs": 1,
+    "gold_judgments": 0,
+    "judged_pairs": 7,
+    "judgments": 9,
+    "known_positives": {
+      "SQ1": 3
+    },
+    "non_gold_judgments": 9,
+    "unmatched": [
+      {
+        "assessor": "synthetic-fixture",
+        "assessor_kind": "synthetic",
+        "label": 3,
+        "paper_ref": "pmid:424242",
+        "provenance": "",
+        "question_id": "SQ1",
+        "rationale": "SYNTHETIC ENGINEERING FIXTURE - not scientific evidence",
+        "reviewed": false
+      }
+    ],
+    "unmatched_concept_annotations": [],
+    "unparseable_known_positives": []
+  }
+}

@@ -1,0 +1,4 @@
+question_id,paper_ref,concept,present,annotator
+SQ1,pmid:1001,compound A,True,synthetic
+SQ1,pmid:1001,serum marker,False,synthetic
+SQ1,pmid:1004,serum marker,True,synthetic

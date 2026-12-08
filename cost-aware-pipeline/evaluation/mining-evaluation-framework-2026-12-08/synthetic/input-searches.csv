@@ -1,0 +1,14 @@
+search_id,configuration_id,question_id,source,status,allocated_slots,order,reserve,plan_id,query_id,expression,error
+SQ1.A.1,A,SQ1,pubmed,ok,3,1,False,SQ1:A,SQ1.A.1,synthetic expression SQ1.A.1,
+SQ1.A.2,A,SQ1,arxiv,ok,2,2,False,SQ1:A,SQ1.A.2,synthetic expression SQ1.A.2,
+SQ1.A.3,A,SQ1,pubmed,zero_results,2,3,False,SQ1:A,SQ1.A.3,synthetic expression SQ1.A.3,
+SQ1.B.1,B,SQ1,pubmed,ok,3,1,False,SQ1:B,SQ1.B.1,synthetic expression SQ1.B.1,
+SQ1.B.2,B,SQ1,pubmed,request_failed,2,2,False,SQ1:B,SQ1.B.2,synthetic expression SQ1.B.2,http_503
+SQ1.B.3,B,SQ1,pubmed,compile_failed,2,3,False,SQ1:B,SQ1.B.3,,
+SQ1.C.1,C,SQ1,pubmed,ok,3,1,False,SQ1:C,SQ1.C.1,synthetic expression SQ1.C.1,
+SQ1.C.2,C,SQ1,arxiv,ok,2,2,False,SQ1:C,SQ1.C.2,synthetic expression SQ1.C.2,
+SQ1.C.3,C,SQ1,pubmed,not_executed,2,3,True,SQ1:C,SQ1.C.3,synthetic expression SQ1.C.3,
+SQ1.C.4,C,SQ1,pubmed,ok,2,4,True,SQ1:C,SQ1.C.4,synthetic expression SQ1.C.4,
+SQ2.A.1,A,SQ2,pubmed,ok,2,1,False,SQ2:A,SQ2.A.1,synthetic expression SQ2.A.1,
+SQ2.B.1,B,SQ2,pubmed,ok,2,1,False,SQ2:B,SQ2.B.1,synthetic expression SQ2.B.1,
+SQ2.C.1,C,SQ2,arxiv,zero_results,2,1,False,SQ2:C,SQ2.C.1,synthetic expression SQ2.C.1,
