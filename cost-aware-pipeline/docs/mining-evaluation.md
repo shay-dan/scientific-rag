@@ -47,9 +47,19 @@ standard library. Pandas is optional and needed only for `frame=True`.
   `incomplete_searches > 0`). Its numbers are provisional; do not rank arms on it.
 * **Cache and physical requests**: `SearchExecution.cache` is `miss`, `hit`, `persistent_hit`
   or `not_submitted` (or unrecorded). `physical_id` names the physical task a logical search
-  ran as. Several logical searches (arms sharing a plan, or a repeated key) can share one
-  physical task. A search whose source returned IDs but whose records could not be parsed is
-  `ok` with `lost_records`; it is not a zero-result search.
+  ran as (for a cache hit, the search whose result it reused). Several logical searches (arms
+  sharing a plan, or a repeated key) can share one physical task. A search whose source
+  returned IDs but whose records could not be parsed is `ok` with `lost_records`; it has zero
+  usable evidence but is not a zero-result search. A failed fetch after a successful ID search
+  (PubMed ESearch succeeded, EFetch failed) stays `request_failed` and its identified IDs are
+  counted in `lost_records`; the placeholders are never papers.
+* **Physical records**: an occurrence's physical record is `<physical_id>#<rank>`. Copies of
+  one physical record attributed to several logical searches must be identical (otherwise the
+  dataset is rejected), and they share one opaque key when they have no usable identifier, so
+  copying one record to two arms does not create two papers. Distinct physical records without
+  identifiers are never merged.
+* `complete=True` means every scheduled outcome is resolved (none pending or blocked), not
+  that every search succeeded; failures and losses are reported separately.
 * **Occurrence**: one ranked returned record (`SearchOccurrence`). Records that a source
   identified but that could not be parsed are counted as `lost_records`, not occurrences.
 * **Paper unit**: one unique `(question_id, paper_key)`. Relevance is per question, so the
@@ -58,7 +68,8 @@ standard library. Pandas is optional and needed only for `frame=True`.
 ## Identity rules (WP1)
 
 * PMID: ASCII digits only, without leading zeros. Accepts `PMID:` prefixes and URLs on
-  `pubmed.ncbi.nlm.nih.gov` or `www.ncbi.nlm.nih.gov/pubmed/` only.
+  `pubmed.ncbi.nlm.nih.gov` or `www.ncbi.nlm.nih.gov/pubmed/` only. A malformed URL is an
+  invalid identifier, never an exception.
 * DOI: lower-cased, with `doi:` and resolver URL prefixes removed. Percent-decoding applies to
   resolver URLs only. Trailing punctuation is part of the DOI (`10.5555/x;` ≠ `10.5555/x`);
   it is stripped only when a reference is parsed from free text (`free_text=True`).
@@ -171,7 +182,9 @@ ev2 = ev.with_annotations("completed.csv", pool.key, assessor_kind="human", revi
   * an empty or unknown blind ID, or a mismatched question ID;
   * edited evidence: question, title or abstract differing from the exported digest
     (the `'` formula-escape prefix added on export is accepted);
-  * missing evidence columns, unless `label_only=True` is passed explicitly;
+  * a row without `blind_id`, `label`, `question_id`, `question`, `title` or `abstract`.
+    Fields are required in **every row**, not across the file's columns. With
+    `label_only=True` (explicit) a row needs only `blind_id` and `label`;
   * a label that is not an integer 0-3;
   * conflicting duplicate rows.
 * `with_annotations` (and `import_annotations(..., dataset=ds)`) rejects a pool built from a
@@ -218,13 +231,27 @@ six-arm manifest produced by the Stage 2A runner (`cell_30_selector_retrieval.py
 * Task `formulation_error` → `compile_failed`; `no_budget` → `not_executed`; a ready task with no
   result → `pending`; otherwise the result is classified like raw results (`blocked`,
   `request_failed`, `zero_results`, `ok` with `lost_records`).
-* Results whose hash does not match the task, unknown tasks and conflicting duplicates are rejected.
+* Every checkpoint must carry `task_sha256` equal to the runner's hash of its manifest task, and
+  every task field it repeats (source, expression, limit, subquery, …) must equal the manifest's;
+  only the outcome fields the runner writes (`records`, `total`, `error`, `cache`, `warnings`,
+  `translation`, `raw_ids`, `original_search_id`) may differ. A cache origin must be a task with
+  the same request. `require_task_hash=False` is a compatibility mode for hashless legacy exports
+  and still checks the task fields. Unknown tasks and conflicting duplicates are rejected.
+  The hash binds a record to its task; it does not authenticate local JSON.
+* Snapshot precedence (`load_selector_retrieval` / `read_snapshot`): `checkpoints/*.json` are
+  authoritative (each file name must be the runner's hash of its task ID; `history/` is not
+  read). The runner writes checkpoints before re-exporting `results.json`, so an interrupted run
+  can leave a stale export. By default a `results.json` that disagrees with the checkpoints is
+  rejected; `snapshot="checkpoints"` uses the checkpoints and ignores it. An export that is a
+  consistent subset is accepted. Without checkpoints, `results.json` is used (export-only copy).
 * `inventory(manifest)` reports the design counts. For the frozen manifest: 6 configurations,
   3 questions, 18 mappings, 17 distinct plans, 66 tasks (65 executable, 1 compilation failure),
   40 distinct executable search keys, 340 nominal slots over distinct plans, 70 logical searches
   and 360 logical slots over the 18 mappings, 9 routing changes.
 * With `selector_rows`, configurations get the generation group of their planner rows, so
-  B, C, D and E (one shared `ponytail_v3_hybrid` generation) are reported as paired.
+  B, C, D and E (one shared `ponytail_v3_hybrid` generation) are reported as paired. Each mapped
+  row must match the manifest (campaign, question ID and text, prompt, schema, selector) and
+  have a `call_id`; duplicate row IDs are rejected.
 * `adapters.planner_plan_id(row)` includes the campaign ID and both the requested and the actual
   selector, so plans from independent campaigns never collide.
 
@@ -276,7 +303,9 @@ python -m scripts.mining_evaluation.examples evaluation/mining-evaluation-framew
   (`metadata_record`); other records' metadata are not merged.
 * Ambiguous and quarantined records need manual identity resolution before they can be labelled.
 * Annotation integrity is checked with digests in the private key, not signatures: whoever holds
-  the key can edit it consistently.
+  the key can edit it consistently. `reviewed=True` records what the importer states; it is not
+  proof that a human review took place.
+* Selector-row validation checks metadata, not the plan content of the row (`response`).
 * The `possible_duplicates` title report is advisory and needs manual review.
 * One label per (question, paper). Multi-annotator agreement and adjudication are not modeled.
   Use separate datasets per annotator, or resolve labels before import.

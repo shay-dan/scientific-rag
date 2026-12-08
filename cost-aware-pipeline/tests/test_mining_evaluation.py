@@ -422,7 +422,8 @@ class Adapters(unittest.TestCase):
         self.assertEqual(statuses, {"Q.1.precise": "ok", "Q.2.precise": "zero_results",
                                     "Q.3.precise": "request_failed", "Q.4.precise": "compile_failed"})
         r = ev.summary()[0]
-        self.assertEqual((r["occurrences"], r["lost_records"], r["unique_papers"]), (2, 1, 2))
+        # Lost: the unparsed EFetch record of Q.1 and the fetch-failed ID of Q.3 (remediation audit P5).
+        self.assertEqual((r["occurrences"], r["lost_records"], r["unique_papers"]), (2, 2, 2))
         self.assertEqual(ev.dataset.paper_meta["pmid:1"]["year"], 2021)
         self.assertEqual(set(ev.dataset.resolution.papers["pmid:1"].identifiers), {"pmid", "doi"})
 

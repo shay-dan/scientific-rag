@@ -16,7 +16,9 @@ from scripts.mining_evaluation import (AnnotationValidationError, ContractError,
                                        RelevanceJudgment, ResearchQuestion, SearchExecution, SearchOccurrence,
                                        adapters, exports, identity, import_annotations, normalize_arxiv,
                                        normalize_doi, normalize_pmid)
-from scripts.mining_evaluation.selector_retrieval import from_selector_retrieval, inventory, task_sha256
+from scripts.mining_evaluation.adapters import classify_outcome
+from scripts.mining_evaluation.selector_retrieval import (from_selector_retrieval, inventory,
+                                                         load_selector_retrieval, read_snapshot, task_sha256)
 from scripts.mining_evaluation.synthetic import synthetic_tables
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "evaluation" / "mining-evaluation-framework-2026-12-08" / "synthetic"
@@ -395,6 +397,167 @@ class SelectorRetrievalAdapter(unittest.TestCase):  # H1 without the handoff
             from_selector_retrieval(broken)
         with self.assertRaisesRegex(ContractError, "selector row"):
             from_selector_retrieval(m, selector_rows=[])
+
+
+def checkpoint(task, **fields):
+    """SYNTHETIC checkpoint in the reference runner's format: {**task, **result, task_sha256}."""
+    return {**task, "task_sha256": task_sha256(task), "records": [dict(id="1001", rank=1, title="synthetic")],
+            "raw_ids": ["1001"], "total": 1, "cache": "miss", **fields}
+
+
+def selector_rows(manifest, **changes):
+    return [{**dict(id=m["selector_row_id"], campaign_id=manifest["campaign_id"],
+                    base_question_id=m["base_question_id"], question="Synthetic?", prompt_variant=m["prompt"],
+                    schema=m["schema"], selector=m["selector"], call_id=f"{m['base_question_id']}.{m['prompt']}.s2.r1",
+                    generation_schema="s2", repetition=1), **changes} for m in manifest["mapping"]]
+
+
+class RemediationAuditProbes(unittest.TestCase):  # second independent audit, P1-P8 (synthetic probes)
+    def test_p1_evidence_is_required_per_row(self):
+        ev = MiningEvaluation.from_tables(**synthetic_tables())
+        pool = ev.blind("private-seed-123")
+        full, sparse = copy.deepcopy(pool.items[:2])
+        full["label"] = "3"
+        sparse = dict(blind_id=sparse["blind_id"], label="2")
+        with self.assertRaisesRegex(AnnotationValidationError, r"row 3: missing required fields"):
+            ev.with_annotations([full, sparse], pool.key, assessor_kind="human", reviewed=True, replace=True)
+        no_label = {k: v for k, v in pool.items[1].items() if k != "label"}
+        for rows, options in (([full, no_label], {}), ([dict(blind_id=full["blind_id"])], dict(label_only=True))):
+            with self.assertRaisesRegex(AnnotationValidationError, "'label'"):
+                import_annotations(rows, pool.key, assessor_kind="human", reviewed=True, **options)
+        both = import_annotations([full, dict(pool.items[1], label="2")], pool.key, assessor_kind="human",
+                                  reviewed=True)
+        self.assertEqual(len(both.judgments), 2)
+        self.assertEqual(len(both.missing_blind_ids), len(pool.items) - 2)  # partial files still accepted
+        explicit = import_annotations([full, sparse], pool.key, assessor_kind="human", reviewed=True, label_only=True)
+        self.assertEqual(len(explicit.judgments), 2)  # sparse rows only with explicit label_only
+
+    def test_p2_p3_checkpoint_hash_and_task_fields(self):
+        m = small_manifest()
+        task = m["tasks"][0]
+        unhashed = checkpoint(task, source="arxiv", expression="different expression")
+        del unhashed["task_sha256"]
+        with self.assertRaisesRegex(ContractError, "no task_sha256"):
+            from_selector_retrieval(m, [unhashed])
+        with self.assertRaisesRegex(ContractError, r"disagrees with its manifest task on \['expression', 'source'\]"):
+            from_selector_retrieval(m, [unhashed], require_task_hash=False)
+        with self.assertRaisesRegex(ContractError, "disagrees with its manifest task"):
+            from_selector_retrieval(m, [checkpoint(task, source="arxiv", expression="different expression")])
+        with self.assertRaisesRegex(ContractError, "disagrees with its manifest task on \\['limit'\\]"):
+            from_selector_retrieval(m, [checkpoint(task, limit=50)])
+        legacy = checkpoint(task)
+        del legacy["task_sha256"]
+        self.assertEqual(len(from_selector_retrieval(m, [legacy], require_task_hash=False).occurrences), 1)
+        with self.assertRaisesRegex(ContractError, "cache origin"):
+            from_selector_retrieval(m, [checkpoint(task, cache="persistent_hit", original_search_id="unknown")])
+
+    def test_p4_stale_export_never_shadows_checkpoints(self):
+        m = small_manifest()
+        task = m["tasks"][0]
+        old, new = checkpoint(task), checkpoint(task, records=[dict(id="1002", rank=1)], raw_ids=["1002"])
+
+        def folder(tmp, export=None, checkpoints=(), name=None):
+            root = Path(tmp)
+            (root / "manifest.json").write_text(json.dumps(m), encoding="utf-8")
+            if export is not None:
+                (root / "results.json").write_text(json.dumps(export), encoding="utf-8")
+            if checkpoints:
+                (root / "checkpoints").mkdir()
+            for r in checkpoints:
+                (root / "checkpoints" / f"{name or task_sha256(r['search_id'])}.json").write_text(json.dumps(r),
+                                                                                         encoding="utf-8")
+            return root
+
+        native = lambda ds: sorted({o.paper.native_id for o in ds.occurrences})
+        with TemporaryDirectory() as tmp:
+            root = folder(tmp, [old], [new])
+            with self.assertRaisesRegex(ContractError, "stale or edited export"):
+                load_selector_retrieval(root)
+            self.assertEqual(native(load_selector_retrieval(root, snapshot="checkpoints")), ["1002"])
+            self.assertEqual(read_snapshot(root, snapshot="checkpoints")[2], "checkpoints")
+        for export, expected in (([new], "checkpoints"), ([], "checkpoints"), (None, "checkpoints")):
+            with TemporaryDirectory() as tmp:
+                root = folder(tmp, export, [new])
+                self.assertEqual(read_snapshot(root)[2], expected)
+                self.assertEqual(native(load_selector_retrieval(root)), ["1002"])
+        with TemporaryDirectory() as tmp:  # export-only copy without checkpoints
+            self.assertEqual(native(load_selector_retrieval(folder(tmp, [old]))), ["1001"])
+        with TemporaryDirectory() as tmp:
+            with self.assertRaisesRegex(ContractError, "does not belong to task"):
+                read_snapshot(folder(tmp, None, [new], name="0" * 64))
+        with TemporaryDirectory() as tmp:
+            self.assertEqual(read_snapshot(folder(tmp))[1:], ([], "none"))
+
+    def test_p5_failed_fetch_keeps_lost_ids(self):
+        result = dict(error="http_503", cache="miss", total=10, raw_ids=["1001", "1002"],
+                      records=[dict(id="1001", rank=1, loss="fetch_failed"), dict(id="1002", rank=2, loss="fetch_failed")])
+        out = classify_outcome(result, expression="term")
+        self.assertEqual((out["status"], out["lost"], out["kept"], out["error"]), ("request_failed", 2, [], "http_503"))
+        blocked = classify_outcome(dict(error="source_circuit_open", cache="not_submitted", records=[]),
+                                   expression="term")
+        self.assertEqual((blocked["status"], blocked["lost"]), ("blocked", 0))
+        ev = MiningEvaluation.from_raw_results([dict(arm="A", question_id="Q", source="pubmed", search_id="s",
+                                                     expression="term", limit=20, **result)])
+        r = ev.summary()[0]
+        self.assertEqual((r["lost_records"], r["occurrences"], r["request_failure_rate"]), (2, 0, 1.0))
+
+    def test_p6_shared_physical_record_is_one_paper(self):
+        m = small_manifest()
+        m["plans"] = m["plans"][:1]
+        m["mapping"][1]["plan_id"] = m["plans"][0]["id"]
+        m["tasks"] = m["tasks"][:2]
+        bad = checkpoint(m["tasks"][0], records=[dict(id="bad-id", rank=1)], raw_ids=["bad-id"])
+        ds = from_selector_retrieval(m, [bad])
+        keys = set(ds.occurrence_paper.values())
+        self.assertEqual(len(keys), 1)
+        self.assertTrue(next(iter(keys)).startswith("unidentified:"))
+        q = row(MiningEvaluation(ds).overlap(), question_id="Q1")
+        self.assertEqual((q["intersection"], q["union"], q["jaccard"]), (1, 1, 1.0))
+
+        # A persistent cache hit is a copy of its origin's physical record.
+        m2 = small_manifest()
+        first, second = m2["tasks"][0], m2["tasks"][2]
+        self.assertEqual((first["expression"], first["limit"]), (second["expression"], second["limit"]))
+        hit = checkpoint(second, records=[dict(id="bad-id", rank=1)], raw_ids=["bad-id"], cache="persistent_hit",
+                         original_search_id=first["search_id"])
+        ds2 = from_selector_retrieval(m2, [checkpoint(first, records=[dict(id="bad-id", rank=1)], raw_ids=["bad-id"]),
+                                           hit])
+        self.assertEqual(len(set(ds2.occurrence_paper.values())), 1)
+        pooled = MiningEvaluation(ds2).summary(by=())[0]
+        self.assertEqual((pooled["physical_retrieve_invocations"], pooled["logical_cache_hits"]), (1, 1))
+
+        # Distinct physical records without usable identifiers are never merged.
+        two = MiningDataset([ExperimentConfiguration("A")],
+                            [SearchExecution(s, "A", "Q", "pubmed", "ok", physical_id=s) for s in ("p1", "p2")],
+                            [SearchOccurrence(s, 1, DiscoveredPaper("pubmed", "bad-id")) for s in ("p1", "p2")])
+        self.assertEqual(len(set(two.occurrence_paper.values())), 2)
+        with self.assertRaisesRegex(ContractError, "differs from another copy of physical record"):
+            MiningDataset([ExperimentConfiguration("A")],
+                          [SearchExecution(s, "A", "Q", "pubmed", "ok", physical_id="p") for s in ("a", "b")],
+                          [SearchOccurrence("a", 1, DiscoveredPaper("pubmed", "1001")),
+                           SearchOccurrence("b", 1, DiscoveredPaper("pubmed", "1002"))])
+
+    def test_p7_malformed_pmid_url_is_invalid(self):
+        for raw in ("https://[broken/123", "http://[::1/123", "https://pubmed.ncbi.nlm.nih.gov:bad/123"):
+            self.assertIsNone(normalize_pmid(raw), raw)
+        ds = one_search([DiscoveredPaper("other", pmid="https://[broken/123", doi="10.5555/ok")])
+        report = ds.identity_report()
+        self.assertEqual(report["statuses"], {"identified": 1})
+        self.assertEqual(len(report["invalid_identifiers"]), 1)
+
+    def test_p8_selector_rows_bound_to_manifest(self):
+        m = small_manifest()
+        ds = from_selector_retrieval(m, selector_rows=selector_rows(m))
+        self.assertEqual({s.generation_id for s in ds.searches.values()}, {"c|Q1.p.s2.r1"})
+        for changes, field in ((dict(campaign_id="unrelated"), "campaign_id"), (dict(prompt_variant="wrong"),
+                               "prompt_variant"), (dict(schema="s0"), "schema"), (dict(selector="z"), "selector"),
+                               (dict(base_question_id="Q2"), "base_question_id"), (dict(question="Other?"), "question")):
+            with self.assertRaisesRegex(ContractError, f"does not match the manifest: .*{field}="):
+                from_selector_retrieval(m, selector_rows=selector_rows(m, **changes))
+        with self.assertRaisesRegex(ContractError, "duplicate selector row ID"):
+            from_selector_retrieval(m, selector_rows=selector_rows(m) + selector_rows(m)[:1])
+        with self.assertRaisesRegex(ContractError, "no call_id"):
+            from_selector_retrieval(m, selector_rows=selector_rows(m, call_id=""))
 
 
 @unittest.skipUnless(os.getenv("STAGE1B_HANDOFF"), "Mount the frozen handoff and set STAGE1B_HANDOFF")

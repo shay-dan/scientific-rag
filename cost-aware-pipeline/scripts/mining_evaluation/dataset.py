@@ -70,12 +70,20 @@ class MiningDataset:
         if errors:
             raise ContractError("; ".join(errors))
 
-        records = []
+        # One physical record (same physical search, same rank) attributed to several logical
+        # searches is one record: its copies must agree, and they share one opaque key.
+        records, physical_paper = [], {}
         for o in self.occurrences:
+            pid = self.searches[o.search_id].physical_id
+            physical = f"{pid}#{o.rank}" if pid else o.record_id
+            if physical_paper.setdefault(physical, o.paper) != o.paper:
+                errors.append(f"occurrence {o.record_id} differs from another copy of physical record {physical}")
             ids, invalid, contradictions = identifiers_of(**o.paper.identifier_fields())
             kind = o.paper.native_kind()
             native = key(kind, ids[kind]) if kind and kind in ids else None
-            records.append((o.record_id, ids, native, invalid, contradictions))
+            records.append((o.record_id, ids, native, invalid, contradictions, physical))
+        if errors:
+            raise ContractError("; ".join(errors))
         self.resolution = resolve(records)
         self.occurrence_paper = self.resolution.record_to_paper
         # Deterministic metadata: the record with the most complete metadata, ties broken by

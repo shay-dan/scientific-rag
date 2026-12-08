@@ -120,13 +120,16 @@ def classify_outcome(result: dict | None, *, expression) -> dict:
     out = dict(kept=[], lost=0, error=error, cache=cache, physical_hint=result.get("original_search_id"))
     if not expression:
         return dict(out, status="compile_failed", cache=cache if cache == "not_submitted" else None)
-    if error:
-        # Failed fetches leave placeholder rows; they are not returned records.
-        return dict(out, status="blocked" if cache == "not_submitted" else "request_failed")
-    if cache == "not_submitted":
-        return dict(out, status="blocked", error="not_submitted")
     records = result.get("records") or []
     raw_ids = result.get("raw_ids") or []
+    if error:
+        if cache == "not_submitted":
+            return dict(out, status="blocked")
+        # A failed fetch after a successful ID search (PubMed ESearch ok, EFetch failed) leaves
+        # placeholder rows: they are not usable papers, but the identified IDs are lost records.
+        return dict(out, status="request_failed", lost=max(len(records), len(raw_ids)))
+    if cache == "not_submitted":
+        return dict(out, status="blocked", error="not_submitted")
     kept = [r for r in records if r.get("id") and not r.get("loss")]
     returned = max(len(records), len(raw_ids))
     if returned == 0:

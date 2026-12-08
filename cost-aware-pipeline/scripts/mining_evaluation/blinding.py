@@ -195,15 +195,19 @@ def import_annotations(rows_or_path, key: dict, *, assessor_kind: str, reviewed:
                 errors.append(f"{bid}: paper is not in this dataset for question {item['question_id']}")
             elif _evidence(**current) != {k: item[k] for k in ("question_sha256", "title_sha256", "abstract_sha256")}:
                 errors.append(f"{bid}: evidence in this dataset differs from the annotated evidence")
-    columns = set().union(*(set(r) for r in rows)) if rows else set()
-    if rows and not {"blind_id", "label"} <= columns:
-        raise AnnotationValidationError(["missing required columns blind_id and label"])
-    missing_evidence = [c for c in ("question_id", *EVIDENCE_COLUMNS) if c not in columns]
-    if rows and missing_evidence and not label_only:
-        raise AnnotationValidationError([f"missing immutable columns {missing_evidence}; "
-                                         "pass label_only=True to import a label-only file"])
+    # Required fields are checked per row, never across the union of columns: one complete
+    # row must not let a sparse row through. Whole rows may still be omitted (partial files).
+    required = ("blind_id", "label") if label_only else ("blind_id", "label", "question_id", *EVIDENCE_COLUMNS)
     seen = {}
     for n, row in enumerate(rows, 2):
+        if not isinstance(row, dict):
+            errors.append(f"row {n}: not a mapping of column names to values")
+            continue
+        absent = [c for c in required if c not in row]
+        if absent:
+            hint = "" if label_only else "; pass label_only=True to import label-only rows"
+            errors.append(f"row {n}: missing required fields {absent}{hint}")
+            continue
         bid = str(row.get("blind_id") or "").strip()
         if not bid:
             errors.append(f"row {n}: missing blind_id")

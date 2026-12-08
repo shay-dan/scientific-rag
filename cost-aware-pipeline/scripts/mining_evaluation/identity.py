@@ -53,8 +53,12 @@ def normalize_pmid(value) -> str | None:
         return str(value) if 0 < value < 10**9 else None
     text = str(value).strip()
     if "://" in text:
-        parts = urlsplit(text)
-        host = (parts.hostname or "").lower()
+        try:
+            parts = urlsplit(text)
+            host = (parts.hostname or "").lower()
+            parts.port  # noqa: B018 - raises ValueError for a malformed port
+        except ValueError:  # malformed URL (broken IPv6 host, bad port): an invalid identifier
+            return None
         if parts.scheme not in ("http", "https") or host not in _PUBMED_HOSTS:
             return None
         segments = [s for s in parts.path.split("/") if s]
@@ -292,14 +296,20 @@ def _opaque(prefix: str, record_id: str) -> str:
 
 
 def resolve(records: Iterable[tuple]) -> Resolution:
-    """Resolve records ``(record_id, identifiers, native_key, invalid[, contradictions])``.
+    """Resolve records ``(record_id, identifiers, native_key, invalid[, contradictions[, physical]])``.
 
     ``identifiers`` maps kind -> normalized value; ``native_key`` is the record's primary
     source identifier key, used to key records inside a conflicting component.
+    ``physical`` (default: the record ID) names the immutable physical record an occurrence
+    is a copy of. Opaque keys (unidentified, ambiguous, quarantined) derive from it, so one
+    physical record attributed to several logical searches stays one paper, while distinct
+    physical records without usable identifiers are never merged.
     """
-    records = [tuple(r) + ((),) * (5 - len(r)) for r in records]
+    records = [(*r, *((), None)[len(r) - 4:]) if len(r) < 6 else tuple(r) for r in records]
+    records = [(rid, ids, native, bad, contradictions or (), physical or rid)
+               for rid, ids, native, bad, contradictions, physical in records]
     uf = _UnionFind()
-    for _, ids, _, _, contradictions in records:
+    for _, ids, _, _, contradictions, _ in records:
         if contradictions:
             continue
         keys = [key(k, v) for k, v in ids.items()]
@@ -308,7 +318,7 @@ def resolve(records: Iterable[tuple]) -> Resolution:
         for a, b in zip(keys, keys[1:]):
             uf.union(a, b)
     components = defaultdict(lambda: defaultdict(set))
-    for _, ids, _, _, contradictions in records:
+    for _, ids, _, _, contradictions, _ in records:
         if not contradictions:
             for k, v in ids.items():
                 components[uf.find(key(k, v))][k].add(v)
@@ -321,15 +331,15 @@ def resolve(records: Iterable[tuple]) -> Resolution:
                                 "shared identifiers are ambiguous and never resolve"}
                  for root in sorted(conflicting)]
     conflict_native, conflict_ids = set(), set()
-    for record_id, ids, native_key, bad, contradictions in records:
+    for record_id, ids, native_key, bad, contradictions, physical in records:
         if bad:
             invalid.append({"record_id": record_id, "invalid": list(bad)})
         if contradictions:
-            pkey = _opaque("quarantined:", record_id)
+            pkey = _opaque("quarantined:", physical)
             paper = papers.setdefault(pkey, ResolvedPaper(pkey, status="quarantined"))
             quarantined.append({"record_id": record_id, "paper_key": pkey, "contradictions": list(contradictions)})
         elif not ids:
-            pkey = _opaque("unidentified:", record_id)
+            pkey = _opaque("unidentified:", physical)
             paper = papers.setdefault(pkey, ResolvedPaper(pkey, status="unidentified"))
         else:
             own = {key(k, v) for k, v in ids.items()}
@@ -340,7 +350,7 @@ def resolve(records: Iterable[tuple]) -> Resolution:
                     pkey = native_key
                     conflict_native.add(pkey)
                 else:
-                    pkey = _opaque("ambiguous:", record_id)
+                    pkey = _opaque("ambiguous:", physical)
                 paper = papers.setdefault(pkey, ResolvedPaper(pkey, status="conflict"))
             else:
                 kinds = components[root]

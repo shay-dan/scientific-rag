@@ -8,7 +8,9 @@ Input formats are those of the reference runner ``cell_30_selector_retrieval.py`
   ``question``), ``mapping`` (one row per arm/question naming its ``plan_id``) and
   ``tasks`` (compiled searches *per distinct plan*; ``question_id`` holds the plan ID).
 * ``results``: checkpoint records ``{**task, **outcome, task_sha256, ...}`` (the runner's
-  ``results.json`` or ``checkpoints/*.json``), possibly partial.
+  ``checkpoints/*.json`` or its ``results.json`` export), possibly partial. Every record must
+  carry ``task_sha256`` equal to the runner's hash of its manifest task, and every task field
+  it repeats (source, expression, limit, ...) must equal the manifest's.
 
 Each physical task is attributed to every arm whose mapping names its plan (logical
 search ``"<arm>|<task search_id>"``), with ``physical_id`` = task search ID so that
@@ -30,6 +32,14 @@ from .contracts import (ContractError, ExperimentConfiguration, ResearchQuestion
 from .dataset import MiningDataset
 
 NOT_RUN_BY_DESIGN = {"no_budget": "no_budget", "no academic search tasks": "no_academic_search_tasks"}
+# Fields the runner writes over the task (``{**task, **result}``); all other task fields are
+# invariant and must be repeated unchanged in a checkpoint.
+RESULT_FIELDS = frozenset({"records", "total", "error", "cache", "warnings", "translation", "raw_ids",
+                           "original_search_id"})
+# Selector-row fields the runner matched when it built each mapping.
+SELECTOR_ROW_FIELDS = (("base_question_id", "base_question_id"), ("prompt_variant", "prompt"),
+                       ("schema", "schema"), ("selector", "selector"))
+_MISSING = object()
 
 
 def task_sha256(task: dict) -> str:
@@ -99,19 +109,40 @@ def inventory(manifest: dict) -> dict:
         routing_changes=sum(len(m.get("routing_changes") or ()) for m in manifest["mapping"]))
 
 
-def _records_by_task(manifest: dict, results) -> dict:
+def _records_by_task(manifest: dict, results, *, require_task_hash: bool = True) -> dict:
+    """Validate checkpoint records against their manifest tasks.
+
+    ``require_task_hash=False`` is a compatibility mode for hashless legacy exports only;
+    the invariant task fields are verified in both modes.
+    """
     if results is None:
         return {}
     items = results.values() if isinstance(results, dict) else results
     tasks = {t["search_id"]: t for t in manifest["tasks"]}
     out, errors = {}, []
     for r in items:
+        if not isinstance(r, dict):
+            errors.append("checkpoint record is not an object")
+            continue
         sid = r.get("search_id")
         if sid not in tasks:
             errors.append(f"checkpoint {sid!r} is not a task of this manifest")
             continue
-        if "task_sha256" in r and r["task_sha256"] != task_sha256(tasks[sid]):
+        task = tasks[sid]
+        if "task_sha256" not in r:
+            if require_task_hash:
+                errors.append(f"checkpoint {sid} has no task_sha256 (required for the reference runner format)")
+                continue
+        elif r["task_sha256"] != task_sha256(task):
             errors.append(f"checkpoint {sid} was recorded for a different task (task_sha256 mismatch)")
+            continue
+        changed = sorted(k for k, v in task.items() if k not in RESULT_FIELDS and r.get(k, _MISSING) != v)
+        if changed:
+            errors.append(f"checkpoint {sid} disagrees with its manifest task on {changed}")
+            continue
+        origin = r.get("original_search_id")
+        if origin is not None and (origin not in tasks or execution_key(tasks[origin]) != execution_key(task)):
+            errors.append(f"checkpoint {sid} names cache origin {origin!r}, which is not a task with the same request")
             continue
         if sid in out and out[sid] != r:
             errors.append(f"conflicting checkpoints for {sid}")
@@ -121,8 +152,36 @@ def _records_by_task(manifest: dict, results) -> dict:
     return out
 
 
+def _selector_rows(manifest: dict, plans: dict, selector_rows) -> dict:
+    """Index the optional selector rows and bind each mapped row to the manifest's metadata."""
+    rows, errors = {}, []
+    for r in selector_rows:
+        if r.get("id") in rows:
+            errors.append(f"duplicate selector row ID {r.get('id')!r}")
+        rows[r.get("id")] = r
+    for m in manifest["mapping"]:
+        row = rows.get(m.get("selector_row_id"))
+        where = f"selector row {m.get('selector_row_id')} ({m['arm']}/{m['base_question_id']})"
+        if row is None:
+            errors.append(f"{where} not found")
+            continue
+        expected = [("campaign_id", manifest.get("campaign_id")),
+                    *((field, m.get(name)) for field, name in SELECTOR_ROW_FIELDS),
+                    ("question", plans[m["plan_id"]].get("question"))]
+        wrong = [f"{field}={row.get(field)!r} (manifest {value!r})" for field, value in expected
+                 if row.get(field) != value]
+        if wrong:
+            errors.append(f"{where} does not match the manifest: {', '.join(wrong)}")
+        elif not row.get("call_id"):
+            errors.append(f"{where} has no call_id")
+    if errors:
+        raise ContractError("; ".join(errors))
+    return rows
+
+
 def from_selector_retrieval(manifest: dict, results=None, *, selector_rows: Iterable[dict] | None = None,
-                            judgments=(), known_positives=(), concept_annotations=(), **options) -> MiningDataset:
+                            require_task_hash: bool = True, judgments=(), known_positives=(),
+                            concept_annotations=(), **options) -> MiningDataset:
     """Build a dataset with one configuration per arm and one logical search per arm and task.
 
     ``selector_rows`` (optional, the frozen ``selector_rows.json``) adds question-level
@@ -130,14 +189,12 @@ def from_selector_retrieval(manifest: dict, results=None, *, selector_rows: Iter
     without them generation pairing is reported as not recorded rather than guessed.
     """
     plans, tasks = _validate(manifest)
-    records = _records_by_task(manifest, results)
-    rows_by_id = {r["id"]: r for r in (selector_rows or ())}
+    records = _records_by_task(manifest, results, require_task_hash=require_task_hash)
+    rows_by_id = _selector_rows(manifest, plans, selector_rows) if selector_rows is not None else {}
     campaign = manifest.get("campaign_id")
     configs, generation = {}, {}
     for m in manifest["mapping"]:
         row = rows_by_id.get(m.get("selector_row_id"))
-        if selector_rows is not None and row is None:
-            raise ContractError(f"selector row {m.get('selector_row_id')} not found")
         group = None
         if row is not None:
             generation[m["arm"], m["base_question_id"]] = f"{row['campaign_id']}|{row['call_id']}"
@@ -175,7 +232,7 @@ def from_selector_retrieval(manifest: dict, results=None, *, selector_rows: Iter
                 expression=t.get("expression"), allocated_slots=limit,
                 native_total=to_int((records.get(t["search_id"]) or {}).get("total"), "total"),
                 order=to_int(t.get("subquery"), "subquery"), lost_records=outcome["lost"], error=outcome["error"],
-                cache=outcome["cache"], physical_id=t["search_id"],
+                cache=outcome["cache"], physical_id=outcome["physical_hint"] or t["search_id"],
                 generation_id=generation.get((m["arm"], m["base_question_id"])),
                 execution_key=json.dumps(list(execution_key(t)), ensure_ascii=False)))
             for r in outcome["kept"]:
@@ -190,13 +247,52 @@ def from_selector_retrieval(manifest: dict, results=None, *, selector_rows: Iter
                          concept_annotations, **options)
 
 
-def load_selector_retrieval(folder, *, selector_rows_path=None, **options) -> MiningDataset:
-    """Read a runner folder: ``manifest.json`` plus ``results.json`` or ``checkpoints/*.json``."""
+def read_snapshot(folder, *, snapshot: str = "auto") -> tuple[dict, list[dict], str]:
+    """Read ``manifest.json`` and the authoritative result records of a runner folder.
+
+    Precedence: ``checkpoints/*.json`` are authoritative. The runner writes each checkpoint
+    before it re-exports ``results.json`` (and moves replaced checkpoints to ``history/``,
+    which is not read), so an interrupted run can leave a stale export.
+
+    * ``snapshot="auto"`` (default): use the checkpoints when any exist, and reject a
+      ``results.json`` that disagrees with them (a stale or edited export) instead of
+      silently choosing one. With no checkpoints, use ``results.json`` (an export-only copy).
+    * ``snapshot="checkpoints"``: use the checkpoints and ignore ``results.json``.
+
+    Each checkpoint's file name must be the runner's hash of its task ``search_id``.
+    Returns ``(manifest, records, source)`` where ``source`` names what was read.
+    """
+    if snapshot not in ("auto", "checkpoints"):
+        raise ValueError("snapshot must be 'auto' or 'checkpoints'")
     folder = Path(folder)
     manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
-    if (folder / "results.json").exists():
-        results = json.loads((folder / "results.json").read_text(encoding="utf-8"))
-    else:
-        results = [json.loads(p.read_text(encoding="utf-8")) for p in sorted((folder / "checkpoints").glob("*.json"))]
+    paths = sorted((folder / "checkpoints").glob("*.json"))
+    checkpoints, errors = [], []
+    for path in paths:
+        record = json.loads(path.read_text(encoding="utf-8"))
+        sid = record.get("search_id") if isinstance(record, dict) else None
+        if path.stem != task_sha256(sid):
+            errors.append(f"checkpoint file {path.name} does not belong to task {sid!r}")
+        checkpoints.append(record)
+    export = folder / "results.json"
+    exported = json.loads(export.read_text(encoding="utf-8")) if export.exists() else None
+    if not paths:
+        if snapshot == "checkpoints" or exported is None:
+            return manifest, [], "none"
+        return manifest, exported, "results.json"
+    if snapshot == "auto" and exported is not None:
+        by_id = {r.get("search_id"): r for r in checkpoints}
+        stale = sorted(str(r.get("search_id")) for r in exported if by_id.get(r.get("search_id")) != r)
+        if stale or len(exported) != len({r.get("search_id") for r in exported}):
+            errors.append(f"results.json disagrees with the authoritative checkpoints for {stale or 'duplicate tasks'} "
+                          "(stale or edited export); pass snapshot='checkpoints' to use the checkpoints only")
+    if errors:
+        raise ContractError("; ".join(errors))
+    return manifest, checkpoints, "checkpoints"
+
+
+def load_selector_retrieval(folder, *, selector_rows_path=None, snapshot: str = "auto", **options) -> MiningDataset:
+    """Read a runner folder (see ``read_snapshot`` for the snapshot precedence)."""
+    manifest, results, _ = read_snapshot(folder, snapshot=snapshot)
     rows = json.loads(Path(selector_rows_path).read_text(encoding="utf-8")) if selector_rows_path else None
     return from_selector_retrieval(manifest, results, selector_rows=rows, **options)
