@@ -1358,3 +1358,12 @@ No extraction redesign, P2 expansion, inference, merge or deployment.
 Stage 20H from PR #34 is complete at `349c5b3883137de4c1a7ec143f0683ee49bcd4f9`. Main CI and Security succeeded. The new study used that commit as its control. [CI](https://github.com/shay-dan/scientific-rag/actions/runs/45718106194) · [Security](https://github.com/shay-dan/scientific-rag/actions/runs/45718106227)
 
 The owner-authorized study on `research/planning-mining-v3` has reached finished mining and is awaiting owner review locally. Three frozen plans supplied ten search directions. Public-source retrieval and a recorded-response replay exercised both mining adapters. Mixed relevance results support retaining an opt-in compiler. See the [experiment report](../cost-aware-pipeline/evaluation/planning-mining-2026-12-01/report.md) for retrieval allowances, document judgments, test results and limitations.
+## Final Stage 1B closure (2026-12-08)
+
+The owner-authorized F1–F5 operational fixes are implemented on the isolated research
+branch. Focused planning tests and frozen replay passed; full deterministic and service
+integration evidence is in the dated closure report. The scientific planning acceptance
+criteria are satisfied locally. Under the repository's stage rules, Stage 1B remains
+**in review** until owner-approved merge and green CI/Security CI on main. Stage 2
+retrieval work is a separate authorization. Production container security remains a
+separate release gate; no baseline tag is created.
