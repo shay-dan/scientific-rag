@@ -71,6 +71,8 @@ class CampaignStore:
         journal = read_json(self.path)
         if journal.get("version") not in (3, 4):
             raise ValueError("Unsupported campaign journal version")
+        if journal["version"] == 4 and journal.get("configuration_fingerprint") != digest(manifest):
+            raise ValueError("Campaign configuration fingerprint mismatch")
         if journal["version"] == 3:
             self.campaign_id = digest(manifest)[:32]
             checksum_input = [manifest, journal["events"]]

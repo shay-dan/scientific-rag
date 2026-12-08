@@ -110,12 +110,16 @@ def parse_content(content):
         for block in content:
             if isinstance(block, str):
                 texts.append(block)
-            elif isinstance(block, dict) and ("text" in block or block.get("type") == "text"):
+            elif isinstance(block, dict):
+                kind = block.get("type")
+                if kind in {"reasoning", "thinking", "redacted_thinking"}:
+                    continue
+                if kind is not None and kind != "text":
+                    raise ValueError("Unsupported content block")
                 if not isinstance(block.get("text"), str):
                     raise ValueError("Malformed text block")
                 texts.append(block["text"])
-            elif not isinstance(block, dict) or block.get("type") not in {
-                    "reasoning", "thinking", "redacted_thinking"}:
+            else:
                 raise ValueError("Unsupported content block")
         content = "".join(texts)
     if not isinstance(content, str):
@@ -153,6 +157,22 @@ def credential_in_values(value):
         return any(credential_in_values(v) for pair in value.items() for v in pair)
     if isinstance(value, list):
         return any(credential_in_values(v) for v in value)
+    return False
+
+
+def integer_measurement(value):
+    return type(value) is int and 0 <= value <= 2**63 - 1
+
+
+def attempt_measurement(key, value):
+    if value is None:
+        return True
+    if key in {"attempt_index", "input_tokens", "output_tokens"}:
+        return integer_measurement(value)
+    if key == "status_code":
+        return type(value) is int and 100 <= value <= 599
+    if key == "latency_ms":
+        return measurement(value) and value <= 86400000
     return False
 
 
@@ -201,7 +221,7 @@ def private_record(reply: Reply) -> dict:
                 elif key in {"success", "skipped"}:
                     valid = type(value) is bool
                 else:
-                    valid = value is None or measurement(value)
+                    valid = attempt_measurement(key, value)
                 if not valid:
                     attempt[key] = None
                     record["trace_complete"] = False
@@ -220,20 +240,33 @@ def private_record(reply: Reply) -> dict:
     return safe_json(record)
 
 
-def safe_json(value, depth=0):
+def safe_json(value, depth=0, _active=None, _budget=None):
     """Keep JSON-safe private evidence. Nonfinite measurements remain unknown."""
+    if _active is None:
+        _active, _budget = set(), [0, 0]
+    _budget[0] += 1
+    if _budget[0] > 10000 or _budget[1] > 1000000:
+        return {"unsupported_type": "size_limit"}
     if depth > 64:
         return {"unsupported_type": "nesting_limit"}
     if isinstance(value, str):
-        return value.encode("utf-8", "backslashreplace").decode("utf-8")
+        result = value.encode("utf-8", "backslashreplace").decode("utf-8")
+        _budget[1] += len(result)
+        return result[:max(0, 1000000 - (_budget[1] - len(result)))]
     if type(value) is int and value.bit_length() > 4096:
         return {"unsupported_type": "oversize_integer"}
     if isinstance(value, float) and not math.isfinite(value):
         return None
-    if isinstance(value, dict):
-        return {str(safe_json(k, depth + 1)): safe_json(v, depth + 1) for k, v in value.items()}
-    if isinstance(value, (tuple, list)):
-        return [safe_json(v, depth + 1) for v in value]
+    if isinstance(value, (dict, tuple, list)):
+        if id(value) in _active:
+            return {"unsupported_type": "cycle"}
+        _active.add(id(value))
+        try:
+            if isinstance(value, dict):
+                return {str(safe_json(k, depth + 1, _active, _budget)): safe_json(v, depth + 1, _active, _budget) for k, v in value.items() if _budget[0] <= 10000}
+            return [safe_json(v, depth + 1, _active, _budget) for v in value if _budget[0] <= 10000]
+        finally:
+            _active.remove(id(value))
     if value is None or isinstance(value, (str, int, float, bool)):
         return value
     return {"unsupported_type": type(value).__name__}
@@ -300,6 +333,18 @@ async def run_campaign(store: CampaignStore, questions: list[Question], config: 
                     started_at = clock()
                     if on_event:
                         on_event({"kind": "started", "request": logical, "attempt": n + 1})
+                    remaining = config.gateway_timeout if deadline is None else min(config.gateway_timeout, deadline - clock())
+                    if remaining <= 0:
+                        event = {**common, "kind": "finished", "reply": private_record(Reply(
+                            None, [], {"failure_class": "deadline_before_invocation"}, trace_complete=False)),
+                            "seconds": safe_json(max(0, clock() - started_at)),
+                            "charge_status": "not_transmitted"}
+                        events.append(event)
+                        store.save(settings, events)
+                        reason = "deadline"
+                        status, views = evaluate(job, config, campaign_id, event)
+                        rows.extend(views)
+                        continue
                     try:
                         reply = await asyncio.wait_for(provider(job, config), timeout=remaining)
                     except Exception as exc:
@@ -332,5 +377,7 @@ async def run_campaign(store: CampaignStore, questions: list[Question], config: 
         skipped = sum(a.get("skipped") is True for a in traces)
         attempts = sum(a.get("skipped") is False for a in traces)
         missing_traces = logical - sum(reply["trace_complete"] for reply in replies)
-        unknown = logical - sum(reply["reported_cost"] is not None for reply in replies)
+        unknown = logical - sum(e.get("charge_status") == "not_transmitted" or
+                                cached_reply(e)["reported_cost"] is not None
+                                for e in events if e["kind"] == "finished")
         return CampaignResult(rows, reason, logical, attempts, missing_traces, skipped, len(traces), unknown)
