@@ -38,11 +38,10 @@ plans. Exact compiler digest:
 Publication readiness: `origin` is the HTTPS GitHub repository
 `github.com/shay-dan/scientific-rag.git` (no credential-bearing URL). A read-only
 fetch of `main` returned `349c5b3883137de4c1a7ec143f0683ee49bcd4f9`;
-this branch was 10 commits ahead, 0 behind that fetched main. `git merge-tree`
+at implementation commit `6e2e0ea`, this branch was 10 commits ahead, 0 behind that fetched main. The subsequent report commits add to the ahead count; refresh before publication. `git merge-tree`
 reported no conflict markers. `git ls-remote --heads` failed on a subsequent network
-attempt, so remote research-branch existence is unverified. The nine local commits
-since Agent A baseline are in `git log 680e84b..HEAD`; the tenth ahead commit is
-that baseline. The 27 changed paths contain no private campaign journals, results,
+attempt, so remote research-branch existence is unverified. At the implementation snapshot, nine local commits followed Agent A baseline;
+use `git log 680e84b..HEAD` for the current full history. The 27 changed paths contain no private campaign journals, results,
 credentials, research ZIPs or large new files. Pattern scans of all 27 tracked paths
 and nine commit patches found no private-key, token or assigned-secret patterns.
 This is a heuristic scan, not a guarantee against every secret form. No remote write
