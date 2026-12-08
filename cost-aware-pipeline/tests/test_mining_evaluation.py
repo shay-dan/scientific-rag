@@ -44,8 +44,11 @@ class IdentifierNormalization(unittest.TestCase):
 
     def test_doi(self):
         for raw in ("10.1000/ABC.def", "doi:10.1000/abc.def", "https://doi.org/10.1000/abc.def",
-                    "http://dx.doi.org/10.1000/abc.def.", "10.1000%2Fabc.def"):
+                    "https://doi.org/10.1000%2Fabc.def"):
             self.assertEqual(identity.normalize_doi(raw), "10.1000/abc.def", raw)
+        # Audit M1: structured DOIs are not trimmed; prose cleanup is explicit.
+        self.assertEqual(identity.normalize_doi("http://dx.doi.org/10.1000/abc.def.", free_text=True),
+                         "10.1000/abc.def")
         for raw in (None, "", "11.1000/x", "10.12/x", "doi:", "not a doi"):
             self.assertIsNone(identity.normalize_doi(raw), raw)
 
@@ -67,10 +70,10 @@ class IdentifierNormalization(unittest.TestCase):
             self.assertEqual(identity.parse_reference(raw), expected, raw)
 
     def test_arxiv_datacite_doi_is_an_alias(self):
-        ids, invalid = identity.identifiers_of(doi="10.48550/arXiv.2401.00003")
+        ids, invalid, _ = identity.identifiers_of(doi="10.48550/arXiv.2401.00003")
         self.assertEqual(ids, {"arxiv": "2401.00003"})
         self.assertEqual(invalid, [])
-        ids, invalid = identity.identifiers_of(pmid="x1", doi="bad")
+        ids, invalid, _ = identity.identifiers_of(pmid="x1", doi="bad")
         self.assertEqual(ids, {})
         self.assertEqual(len(invalid), 2)
 
@@ -361,13 +364,17 @@ class Blinding(unittest.TestCase):
                 self.assertFalse(j.is_gold)
             json_rows = json.loads(Path(paths["annotation_json"]).read_text(encoding="utf-8"))
             json_rows[0]["label"] = 2
-            partial = import_annotations(json_rows[:1], key, assessor_kind="human", reviewed=True)
+            partial = import_annotations(json_rows[:1], key, assessor_kind="human", reviewed=True,
+                                         dataset=self.ev.dataset)
             self.assertEqual(len(partial.missing_blind_ids), len(rows) - 1)
             updated = self.ev.with_annotations(imported_rows := rows, key, assessor_kind="human", reviewed=True,
                                                replace=True)
             labelled = sum(r["label"] != "" for r in imported_rows)
-            self.assertEqual(updated.dataset.judgment_report()["judged_pairs"], labelled)
-            self.assertEqual(updated.dataset.judgment_report()["gold_judgments"], labelled)
+            # replace=True replaces only the annotated pairs (audit L); other labels remain.
+            report = updated.dataset.judgment_report()
+            self.assertEqual(report["gold_judgments"], labelled)
+            self.assertEqual(report["gold_pairs"], labelled)
+            self.assertEqual(report["label_status"], "mixed (provisional)")
 
     def test_import_validation(self):
         pool = self.ev.blind("seed-0001-alpha")
@@ -376,7 +383,7 @@ class Blinding(unittest.TestCase):
                     dict(blind_id=second, label="1"), dict(blind_id=second, label="2"),
                     dict(blind_id=pool.items[2]["blind_id"], question_id="WRONG", label="0")]
         with self.assertRaises(AnnotationValidationError) as ctx:
-            import_annotations(bad_rows, pool.key, assessor_kind="human", reviewed=False)
+            import_annotations(bad_rows, pool.key, assessor_kind="human", reviewed=False, label_only=True)
         self.assertEqual(len(ctx.exception.errors), 4)
         with self.assertRaises(AnnotationValidationError):
             import_annotations([dict(id=first, grade=1)], pool.key, assessor_kind="human", reviewed=False)
@@ -385,7 +392,7 @@ class Blinding(unittest.TestCase):
         with self.assertRaises(ValueError):
             import_annotations([], dict(pool.key, format="other"), assessor_kind="human", reviewed=False)
         dup = import_annotations([dict(blind_id=first, label="2")] * 2, pool.key, assessor_kind="model",
-                                 reviewed=False)
+                                 reviewed=False, label_only=True)
         self.assertEqual(len(dup.judgments), 1)
 
     def test_csv_formula_cells_are_neutralized(self):

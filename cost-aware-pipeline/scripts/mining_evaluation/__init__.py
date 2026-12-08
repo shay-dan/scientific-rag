@@ -96,7 +96,12 @@ class MiningEvaluation:
 
     def with_annotations(self, rows_or_path, key, *, assessor_kind: str, reviewed: bool, replace=False,
                          **options) -> "MiningEvaluation":
-        imported = import_annotations(rows_or_path, key, assessor_kind=assessor_kind, reviewed=reviewed, **options)
+        """Import a validated annotation file bound to this dataset (see ``import_annotations``).
+
+        ``replace=True`` replaces earlier judgments for the annotated pairs only.
+        """
+        imported = import_annotations(rows_or_path, key, assessor_kind=assessor_kind, reviewed=reviewed,
+                                      dataset=self.dataset, **options)
         return MiningEvaluation(self.dataset.with_judgments(imported.judgments, replace=replace))
 
     # export ---------------------------------------------------------------

@@ -3,13 +3,17 @@ from __future__ import annotations
 
 from collections import Counter, defaultdict
 from dataclasses import asdict
+import hashlib
+import json
 from typing import Iterable, Sequence
 
 from .contracts import (ConceptAnnotation, ContractError, ExperimentConfiguration, KnownPositive,
                         RelevanceJudgment, ResearchQuestion, SearchExecution, SearchOccurrence)
-from .identity import identifiers_of, key, parse_reference, possible_duplicates, resolve
+from .identity import identifiers_of, key, possible_duplicates, resolve
 
 SEARCH_FIELDS = set(SearchExecution.__dataclass_fields__)
+CONFIG_FIELDS = set(ExperimentConfiguration.__dataclass_fields__) - {"attributes"}
+LABEL_POLICIES = ("all", "gold_only")
 
 
 class MiningDataset:
@@ -17,20 +21,27 @@ class MiningDataset:
 
     ``judgment_conflicts``: ``"error"`` (default) rejects two different labels for one
     (question, paper); ``"unjudged"`` keeps the pair unjudged and reports the conflict.
+    ``label_policy``: ``"all"`` (default) uses every judgment and marks results that rely on
+    non-gold labels as provisional; ``"gold_only"`` ignores everything except reviewed
+    human judgments (ignored judgments stay visible in ``judgment_report``).
     """
 
     def __init__(self, configurations: Iterable[ExperimentConfiguration], searches: Iterable[SearchExecution],
                  occurrences: Iterable[SearchOccurrence], judgments: Iterable[RelevanceJudgment] = (),
                  known_positives: Iterable[KnownPositive] = (), questions: Iterable[ResearchQuestion] = (),
-                 concept_annotations: Iterable[ConceptAnnotation] = (), *, judgment_conflicts: str = "error"):
+                 concept_annotations: Iterable[ConceptAnnotation] = (), *, judgment_conflicts: str = "error",
+                 label_policy: str = "all"):
         if judgment_conflicts not in ("error", "unjudged"):
             raise ValueError("judgment_conflicts must be 'error' or 'unjudged'")
+        if label_policy not in LABEL_POLICIES:
+            raise ValueError(f"label_policy must be one of {LABEL_POLICIES}")
+        self.label_policy = label_policy
         configurations, searches = list(configurations), list(searches)
         known_positives, questions = list(known_positives), list(questions)
         concept_annotations = list(concept_annotations)
         self._inputs = dict(configurations=configurations, searches=searches, known_positives=known_positives,
                             questions=questions, concept_annotations=concept_annotations,
-                            judgment_conflicts=judgment_conflicts)
+                            judgment_conflicts=judgment_conflicts, label_policy=label_policy)
         self.configurations = _unique({c.configuration_id: c for c in configurations}, configurations,
                                       "configuration_id")
         self.searches = _unique({s.search_id: s for s in searches}, searches, "search_id")
@@ -61,32 +72,43 @@ class MiningDataset:
 
         records = []
         for o in self.occurrences:
-            ids, invalid = identifiers_of(**o.paper.identifier_fields())
+            ids, invalid, contradictions = identifiers_of(**o.paper.identifier_fields())
             kind = o.paper.native_kind()
             native = key(kind, ids[kind]) if kind and kind in ids else None
-            records.append((o.record_id, ids, native, invalid))
+            records.append((o.record_id, ids, native, invalid, contradictions))
         self.resolution = resolve(records)
         self.occurrence_paper = self.resolution.record_to_paper
-        self.paper_meta = {}
+        # Deterministic metadata: the record with the most complete metadata, ties broken by
+        # record ID. The chosen record and source are recorded; merged versions are not
+        # claimed to be identical evidence.
+        by_paper = defaultdict(list)
         for o in self.occurrences:
-            pkey = self.occurrence_paper[o.record_id]
-            meta = self.paper_meta.setdefault(pkey, dict(title=o.paper.title, year=o.paper.year,
-                                                         abstract=o.paper.abstract, sources=set()))
-            meta["sources"].add(o.paper.source)
-            for name in ("title", "year", "abstract"):
-                if not meta[name] and getattr(o.paper, name):
-                    meta[name] = getattr(o.paper, name)
+            by_paper[self.occurrence_paper[o.record_id]].append(o)
+        self.paper_meta = {}
+        for pkey, occs in by_paper.items():
+            chosen = min(occs, key=lambda o: (not o.paper.title, not o.paper.abstract, o.record_id))
+            self.paper_meta[pkey] = dict(title=chosen.paper.title, year=chosen.paper.year,
+                                         abstract=chosen.paper.abstract, metadata_record=chosen.record_id,
+                                         metadata_source=chosen.paper.source,
+                                         metadata_native_id=chosen.paper.native_id,
+                                         sources={o.paper.source for o in occs})
 
-        # Judgments: per (question, paper). None = explicitly unjudged.
+        # Judgments: per (question, paper). None = explicitly unjudged. A judgment whose
+        # reference is ambiguous, unparseable or not retrieved never acquires a paper.
         self.judgments = list(judgments)
         self.labels: dict[tuple[str, str], int | None] = {}
+        self.label_provenance: dict[tuple[str, str], str] = {}
         self.judgment_records: dict[tuple[str, str], list[RelevanceJudgment]] = defaultdict(list)
-        self.unmatched_judgments: list[RelevanceJudgment] = []
+        self.unmatched_judgments: list[tuple[RelevanceJudgment, str]] = []
+        self.ignored_judgments: list[RelevanceJudgment] = []
         self.judgment_conflicts: list[dict] = []
         for j in self.judgments:
-            pkey = self.resolution.lookup(j.paper_ref)
-            if pkey is None:
-                self.unmatched_judgments.append(j)
+            if label_policy == "gold_only" and j.label is not None and not j.is_gold:
+                self.ignored_judgments.append(j)
+                continue
+            status, pkey = self.resolution.classify(j.paper_ref)
+            if status != "resolved":
+                self.unmatched_judgments.append((j, status))
                 continue
             self.judgment_records[j.question_id, pkey].append(j)
         for pair, items in self.judgment_records.items():
@@ -99,18 +121,31 @@ class MiningDataset:
                 self.labels[pair] = None
             else:
                 self.labels[pair] = labels.pop() if labels else None
+            if self.labels[pair] is not None:
+                self.label_provenance[pair] = "gold" if any(j.is_gold for j in items if j.label is not None) \
+                    else "provisional"
 
+        # Known positives keep every reference in the denominator. Only references resolved to a
+        # retrieved paper can be hits; ambiguous and unparseable references are counted apart.
         self.known_positives: dict[str, set[str]] = defaultdict(set)
+        self.known_positive_status: dict[str, Counter] = defaultdict(Counter)
         self.unparseable_known_positives: list[KnownPositive] = []
+        self.ambiguous_known_positives: list[KnownPositive] = []
         for kp in known_positives:
-            pkey = self.resolution.lookup(kp.paper_ref) or parse_reference(kp.paper_ref)
-            if pkey is None:
+            status, pkey = self.resolution.classify(kp.paper_ref)
+            if status == "unparseable":
                 self.unparseable_known_positives.append(kp)
-                pkey = f"unresolved:{kp.paper_ref.strip()}"
+                pkey = f"unresolved-ref:{kp.paper_ref.strip()}"
+            elif status == "ambiguous":
+                self.ambiguous_known_positives.append(kp)
+                pkey = f"ambiguous-ref:{pkey}"
+            if pkey not in self.known_positives[kp.question_id]:
+                self.known_positive_status[kp.question_id][status] += 1
             self.known_positives[kp.question_id].add(pkey)
 
         self.concepts: dict[tuple[str, str, str, str], bool] = {}
         self.unmatched_concept_annotations: list[ConceptAnnotation] = []
+        self._fingerprint = None
         for a in concept_annotations:
             pkey = self.resolution.lookup(a.paper_ref)
             if pkey is None:
@@ -122,13 +157,49 @@ class MiningDataset:
             self.concepts[k] = a.present
 
     def with_judgments(self, judgments: Iterable[RelevanceJudgment], *, replace: bool = False) -> "MiningDataset":
-        """Return a new dataset with added (or replacing) judgments; this one is unchanged."""
+        """Return a new dataset with added judgments; this one is unchanged.
+
+        ``replace=True`` replaces only existing judgments for the same resolved
+        (question, paper) pairs as the new ones; judgments for other pairs are kept.
+        """
         i = self._inputs
-        merged = list(judgments) if replace else [*self.judgments, *judgments]
-        return MiningDataset(i["configurations"], i["searches"], self.occurrences, merged, i["known_positives"],
-                             i["questions"], i["concept_annotations"], judgment_conflicts=i["judgment_conflicts"])
+        judgments = list(judgments)
+        if replace:
+            pairs = {(j.question_id, self.resolution.lookup(j.paper_ref)) for j in judgments}
+            kept = [j for j in self.judgments if (j.question_id, self.resolution.lookup(j.paper_ref)) not in pairs
+                    or self.resolution.lookup(j.paper_ref) is None]
+        else:
+            kept = list(self.judgments)
+        return MiningDataset(i["configurations"], i["searches"], self.occurrences, [*kept, *judgments],
+                             i["known_positives"], i["questions"], i["concept_annotations"],
+                             judgment_conflicts=i["judgment_conflicts"], label_policy=i["label_policy"])
+
+    def fingerprint(self) -> str:
+        """SHA-256 of the evidence content (configurations, questions, searches, occurrences).
+
+        Judgments, references and annotations are excluded, so adding labels keeps it stable.
+        """
+        if self._fingerprint is None:
+            content = dict(
+                configurations=sorted((asdict(c) for c in self.configurations.values()),
+                                      key=lambda c: c["configuration_id"]),
+                questions=sorted((asdict(q) for q in self.questions.values()), key=lambda q: q["question_id"]),
+                searches=sorted((asdict(s) for s in self.searches.values()), key=lambda s: s["search_id"]),
+                occurrences=sorted((dict(search_id=o.search_id, rank=o.rank, paper=asdict(o.paper))
+                                    for o in self.occurrences), key=lambda o: (o["search_id"], o["rank"])))
+            text = json.dumps(content, sort_keys=True, ensure_ascii=False, separators=(",", ":"), default=list)
+            self._fingerprint = hashlib.sha256(text.encode()).hexdigest()
+        return self._fingerprint
 
     # ------------------------------------------------------------------ lookups
+    def check_fields(self, names: Iterable[str]) -> None:
+        """Reject grouping/filter names that are neither search nor configuration fields."""
+        attrs = {k for c in self.configurations.values() for k in c.attributes}
+        unknown = [n for n in names if n not in SEARCH_FIELDS and n not in CONFIG_FIELDS and n not in attrs]
+        if unknown:
+            raise ValueError(f"unknown field(s) {unknown}; use SearchExecution or ExperimentConfiguration "
+                             f"fields or configuration attributes")
+
     def attribute(self, search: SearchExecution, name: str):
         if name in SEARCH_FIELDS:
             return getattr(search, name)
@@ -139,6 +210,7 @@ class MiningDataset:
 
         A filter value may be a collection (list/tuple/set) meaning "any of".
         """
+        self.check_fields(filters)
         out = []
         for s in self.searches.values():
             ok = True
@@ -152,6 +224,7 @@ class MiningDataset:
         return sorted(out, key=_search_order)
 
     def group(self, by: Sequence[str], searches: Iterable[SearchExecution] | None = None):
+        self.check_fields(by)
         groups = defaultdict(list)
         for s in (self.searches.values() if searches is None else searches):
             groups[tuple(self.attribute(s, name) for name in by)].append(s)
@@ -188,7 +261,8 @@ class MiningDataset:
                              question_id=s.question_id, plan_id=s.plan_id, query_id=s.query_id, source=o.paper.source,
                              rank=o.rank, native_id=o.paper.native_id, paper_key=pkey,
                              identity_status=self.resolution.papers[pkey].status,
-                             label=self.label(s.question_id, pkey)))
+                             label=self.label(s.question_id, pkey),
+                             label_provenance=self.label_provenance.get((s.question_id, pkey))))
         return rows
 
     def paper_table(self) -> list[dict]:
@@ -210,33 +284,48 @@ class MiningDataset:
             paper = self.resolution.papers[pkey]
             meta = self.paper_meta[pkey]
             label = self.label(q, pkey)
+            items = [j for j in self.judgment_records.get((q, pkey), ()) if j.label is not None]
             rows.append(dict(question_id=q, paper_key=pkey, identity_status=paper.status,
                              identifiers=";".join(sorted(key(k, v) for k, vals in paper.identifiers.items() for v in vals)),
                              merged_by=";".join(sorted(paper.merge_basis)), sources=";".join(sorted(meta["sources"])),
-                             title=meta["title"], year=meta["year"], label=label,
-                             judged=label is not None, known_positive=pkey in self.known_positives.get(q, ()),
+                             title=meta["title"], year=meta["year"], metadata_record=meta["metadata_record"],
+                             metadata_source=meta["metadata_source"], label=label,
+                             judged=label is not None, label_provenance=self.label_provenance.get((q, pkey)),
+                             label_assessors=";".join(sorted({f"{j.assessor_kind}{'' if j.reviewed else '(unreviewed)'}"
+                                                              for j in items})),
+                             known_positive=pkey in self.known_positives.get(q, ()),
                              **{k: (sorted(v) if isinstance(v, set) else v) for k, v in row.items()}))
         return rows
 
     def identity_report(self) -> dict:
         identified = {k: dict(title=m["title"], year=m["year"]) for k, m in self.paper_meta.items()
-                      if self.resolution.papers[k].status != "unidentified"}
+                      if self.resolution.papers[k].status in ("identified", "conflict")}
         statuses = Counter(p.status for p in self.resolution.papers.values())
-        return dict(papers=len(self.resolution.papers), statuses=dict(statuses),
+        return dict(papers=len(self.resolution.papers), statuses=dict(sorted(statuses.items())),
                     cross_identifier_merges=sum(bool(p.merge_basis) for p in self.resolution.papers.values()),
-                    conflicts=self.resolution.conflicts, invalid_identifiers=self.resolution.invalid_identifiers,
+                    conflicts=self.resolution.conflicts, ambiguous_identifiers=sorted(self.resolution.ambiguous),
+                    quarantined=self.resolution.quarantined, invalid_identifiers=self.resolution.invalid_identifiers,
                     possible_duplicates=possible_duplicates(identified))
 
     def judgment_report(self) -> dict:
         kinds = Counter((j.assessor_kind, j.reviewed) for j in self.judgments)
-        return dict(judgments=len(self.judgments), judged_pairs=sum(v is not None for v in self.labels.values()),
+        provenance = Counter(self.label_provenance.values())
+        return dict(label_policy=self.label_policy,
+                    label_status=label_status(provenance["gold"], provenance["provisional"]),
+                    judgments=len(self.judgments), judged_pairs=sum(v is not None for v in self.labels.values()),
+                    gold_pairs=provenance["gold"], provisional_pairs=provenance["provisional"],
                     explicit_unjudged_pairs=sum(v is None for v in self.labels.values()),
                     gold_judgments=sum(j.is_gold for j in self.judgments),
                     non_gold_judgments=sum(not j.is_gold for j in self.judgments),
+                    ignored_by_label_policy=len(self.ignored_judgments),
                     by_assessor_kind={f"{k}{'' if r else ' (unreviewed)'}": n for (k, r), n in sorted(kinds.items())},
-                    unmatched=[asdict(j) for j in self.unmatched_judgments], conflicts=self.judgment_conflicts,
+                    unmatched=[dict(asdict(j), reason=reason) for j, reason in self.unmatched_judgments],
+                    conflicts=self.judgment_conflicts,
                     known_positives={q: len(v) for q, v in sorted(self.known_positives.items())},
+                    known_positive_resolution={q: dict(sorted(c.items()))
+                                               for q, c in sorted(self.known_positive_status.items())},
                     unparseable_known_positives=[asdict(k) for k in self.unparseable_known_positives],
+                    ambiguous_known_positives=[asdict(k) for k in self.ambiguous_known_positives],
                     unmatched_concept_annotations=[asdict(a) for a in self.unmatched_concept_annotations])
 
     def generation_report(self) -> list[dict]:
@@ -248,6 +337,26 @@ class MiningDataset:
                      note="shared generation: arms are paired, not independent" if len(ids) > 1 else
                      ("generation group not recorded" if g is None else ""))
                 for g, ids in sorted(groups.items(), key=lambda kv: str(kv[0]))]
+
+    def question_generation_report(self) -> list[dict]:
+        """Question-level pairing: arms whose searches for one question come from one generation."""
+        groups = defaultdict(lambda: dict(configurations=set(), plans=set()))
+        for s in self.searches.values():
+            if s.generation_id is not None:
+                g = groups[s.question_id, s.generation_id]
+                g["configurations"].add(s.configuration_id)
+                if s.plan_id is not None:
+                    g["plans"].add(s.plan_id)
+        return [dict(question_id=q, generation_id=gid, configuration_ids=sorted(g["configurations"]),
+                     plan_ids=sorted(g["plans"]), paired=len(g["configurations"]) > 1)
+                for (q, gid), g in sorted(groups.items())]
+
+
+def label_status(gold: int, provisional: int) -> str:
+    """``gold`` only when every label used is a reviewed human label."""
+    if provisional:
+        return "provisional" if not gold else "mixed (provisional)"
+    return "gold" if gold else "no labels"
 
 
 def _unique(mapping, items, name):

@@ -2,8 +2,18 @@
 
 Only exact, normalized identifiers are used to merge records. Titles are never used
 to merge; they only produce advisory ``possible_duplicates`` rows for human review.
-A component that would join two different PMIDs, two different arXiv base IDs or two
-different (non-arXiv) DOIs is treated as an identity conflict and is *not* merged.
+
+* A component that would join two different PMIDs, arXiv IDs or (non-arXiv) DOIs is an
+  identity *conflict*: nothing in it is merged. Each record keeps its native-ID key, or an
+  opaque ``ambiguous:`` key when it has no native ID. Shared identifiers of the component
+  are *ambiguous* and never resolve to a paper.
+* A record whose own identifiers contradict each other (native ID vs. explicit field, or
+  an arXiv DataCite DOI naming a different arXiv ID) is *quarantined*: it is kept as its
+  own opaque paper and takes no part in merging or reference lookup.
+* A record without any valid identifier gets an opaque ``unidentified:`` key.
+
+Opaque keys (``unidentified:``, ``ambiguous:``, ``quarantined:``) are internal handles.
+External references are always parsed as identifiers first and never fall back to them.
 """
 from __future__ import annotations
 
@@ -13,65 +23,126 @@ import hashlib
 import re
 import unicodedata
 from typing import Iterable
-from urllib.parse import unquote
+from urllib.parse import unquote, urlsplit
 
 KINDS = ("pmid", "arxiv", "doi")  # canonical-key priority: native source IDs first
+OPAQUE_PREFIXES = ("unidentified:", "ambiguous:", "quarantined:")
 
+_ASCII_DIGITS = re.compile(r"[0-9]+")
 _PMID_PREFIX = re.compile(r"^(?:pmid|pubmed)\s*[:=]?\s*", re.IGNORECASE)
-_PMID_URL = re.compile(r"pubmed\.ncbi\.nlm\.nih\.gov/(\d+)/?$", re.IGNORECASE)
-_DOI_PREFIX = re.compile(r"^(?:doi\s*:\s*|https?://(?:dx\.)?doi\.org/|(?:dx\.)?doi\.org/)", re.IGNORECASE)
-_DOI = re.compile(r"^10\.\d{4,9}/\S+$")
+_PUBMED_HOSTS = {"pubmed.ncbi.nlm.nih.gov": 0, "www.ncbi.nlm.nih.gov": 1, "ncbi.nlm.nih.gov": 1}
+_DOI_URL = re.compile(r"^https?://(?:dx\.)?doi\.org/", re.IGNORECASE)
+_DOI_PREFIX = re.compile(r"^doi\s*:\s*", re.IGNORECASE)
+_DOI = re.compile(r"^10\.[0-9]{4,9}/\S+$")
 _ARXIV_DOI = re.compile(r"^10\.48550/arxiv\.(.+)$", re.IGNORECASE)
-_ARXIV_PREFIX = re.compile(r"^(?:arxiv\s*:\s*|https?://(?:www\.|export\.)?arxiv\.org/(?:abs|pdf)/)", re.IGNORECASE)
-_ARXIV_NEW = re.compile(r"^(\d{4}\.\d{4,5})(v\d+)?$")
-_ARXIV_OLD = re.compile(r"^([a-z][a-z\-]*(?:\.[a-z]{2})?/\d{7})(v\d+)?$", re.IGNORECASE)
+_ARXIV_PREFIX = re.compile(r"^arxiv\s*:\s*", re.IGNORECASE)
+_ARXIV_URL = re.compile(r"^https?://(?:www\.|export\.)?arxiv\.org/(abs|pdf)/", re.IGNORECASE)
+_ARXIV_NEW = re.compile(r"^([0-9]{2})([0-9]{2})\.([0-9]{4,5})(?:v([1-9][0-9]*))?$")
+_ARXIV_OLD = re.compile(r"^([a-z]+(?:-[a-z]+)*(?:\.[a-z]{2})?)/([0-9]{2})([0-9]{2})([0-9]{3})(?:v([1-9][0-9]*))?$",
+                        re.IGNORECASE)
 
 
 def normalize_pmid(value) -> str | None:
-    """Return a canonical PMID (decimal string, no leading zeros) or ``None``."""
+    """Return a canonical PMID (ASCII decimal, no leading zeros) or ``None``.
+
+    Accepts integers, ``PMID:`` prefixes and PubMed URLs on the PubMed hosts only.
+    """
     if value is None or isinstance(value, bool):
         return None
+    if isinstance(value, int):
+        return str(value) if 0 < value < 10**9 else None
     text = str(value).strip()
-    match = _PMID_URL.search(text)
-    if match:
-        text = match.group(1)
-    text = _PMID_PREFIX.sub("", text).strip()
-    if not re.fullmatch(r"\d{1,9}", text) or int(text) == 0:
+    if "://" in text:
+        parts = urlsplit(text)
+        host = (parts.hostname or "").lower()
+        if parts.scheme not in ("http", "https") or host not in _PUBMED_HOSTS:
+            return None
+        segments = [s for s in parts.path.split("/") if s]
+        if _PUBMED_HOSTS[host] == 1:  # www.ncbi.nlm.nih.gov/pubmed/<id>
+            segments = segments[1:] if segments[:1] == ["pubmed"] else []
+        if len(segments) != 1:
+            return None
+        text = segments[0]
+    else:
+        text = _PMID_PREFIX.sub("", text).strip()
+    if not _ASCII_DIGITS.fullmatch(text) or len(text) > 9 or int(text) == 0:
         return None
     return str(int(text))
 
 
-def normalize_doi(value) -> str | None:
-    """Return a lower-cased DOI without resolver prefix or trailing punctuation."""
-    if value is None:
+def normalize_doi(value, *, free_text: bool = False) -> str | None:
+    """Return a lower-cased DOI without ``doi:``/resolver prefix, or ``None``.
+
+    Structured metadata is never trimmed: ``10.5555/x`` and ``10.5555/x;`` stay
+    distinct. ``free_text=True`` additionally drops trailing ``.,;`` that typically
+    belong to surrounding prose; use it only for DOIs extracted from running text.
+    Percent-decoding is applied only to resolver URLs.
+    """
+    if value is None or isinstance(value, bool):
         return None
-    text = unquote(str(value).strip())
-    text = _DOI_PREFIX.sub("", text).strip().rstrip(".,;")
+    text = str(value).strip()
+    if _DOI_URL.match(text):
+        text = unquote(_DOI_URL.sub("", text))
+    else:
+        text = _DOI_PREFIX.sub("", text)
+    text = text.strip()
+    if free_text:
+        text = text.rstrip(".,;")
     text = text.lower()
     return text if _DOI.match(text) else None
 
 
+def _valid_new(yy: str, mm: str, number: str) -> bool:
+    month, yymm = int(mm), int(yy + mm)
+    if not 1 <= month <= 12 or yymm < 704 or int(number) == 0:
+        return False
+    return len(number) == (4 if yymm <= 1412 else 5)
+
+
+def _valid_old(yy: str, mm: str, number: str) -> bool:
+    year = 1900 + int(yy) if int(yy) >= 91 else 2000 + int(yy)
+    month = int(mm)
+    return 1 <= month <= 12 and (1991, 8) <= (year, month) <= (2007, 3) and int(number) > 0
+
+
 def _split_arxiv(value) -> tuple[str, str | None] | None:
-    if value is None:
+    if value is None or isinstance(value, bool):
         return None
-    text = _ARXIV_PREFIX.sub("", str(value).strip()).strip()
-    doi = normalize_doi(text)
-    if doi:
-        match = _ARXIV_DOI.match(doi)
-        if not match:
-            return None
-        text = match.group(1)
-    if text.lower().endswith(".pdf"):
-        text = text[:-4]
-    for pattern in (_ARXIV_NEW, _ARXIV_OLD):
-        match = pattern.match(text)
-        if match:
-            return match.group(1).lower(), (match.group(2) or None)
+    text = str(value).strip()
+    url = _ARXIV_URL.match(text)
+    if url:
+        text = text[url.end():]
+        if url.group(1).lower() == "pdf" and text.lower().endswith(".pdf"):
+            text = text[:-4]
+    else:
+        text = _ARXIV_PREFIX.sub("", text).strip()
+        doi = normalize_doi(text)
+        if doi:
+            match = _ARXIV_DOI.match(doi)
+            if not match:
+                return None
+            text = match.group(1)
+    match = _ARXIV_NEW.match(text)
+    if match:
+        yy, mm, number, version = match.groups()
+        return (f"{yy}{mm}.{number}", f"v{version}" if version else None) if _valid_new(yy, mm, number) else None
+    match = _ARXIV_OLD.match(text)
+    if match:
+        archive, yy, mm, number, version = match.groups()
+        if _valid_old(yy, mm, number):
+            # The subject class is kept (lower-cased): dropping it could merge records that
+            # were written differently, and false merges are worse than missed ones.
+            return f"{archive.lower()}/{yy}{mm}{number}", (f"v{version}" if version else None)
     return None
 
 
 def normalize_arxiv(value) -> str | None:
-    """Return the version-less arXiv identifier (``2407.09417``, ``hep-th/9901001``)."""
+    """Return the version-less arXiv identifier, validated against the official formats.
+
+    New style (from April 2007): ``YYMM.NNNN`` up to December 2014, ``YYMM.NNNNN`` from
+    January 2015; month 01-12; sequence and version start at 1. Old style (August 1991 to
+    March 2007): ``archive[.SC]/YYMMNNN``, lower-cased, subject class preserved.
+    """
     parts = _split_arxiv(value)
     return parts[0] if parts else None
 
@@ -88,53 +159,69 @@ def key(kind: str, value: str) -> str:
     return f"{kind}:{value}"
 
 
-def parse_reference(text) -> str | None:
-    """Parse a free identifier reference into a canonical ``kind:value`` key.
+def is_opaque(paper_key: str) -> bool:
+    return isinstance(paper_key, str) and paper_key.startswith(OPAQUE_PREFIXES)
 
-    Accepts ``pmid:``/``PMID:``/``doi:``/``arxiv:`` prefixes, resolver URLs, bare DOIs
-    and bare arXiv IDs. A bare integer is interpreted as a PMID. Returns ``None`` when
-    the reference cannot be interpreted unambiguously.
+
+def parse_reference(text) -> str | None:
+    """Parse an external identifier reference into a canonical ``kind:value`` key.
+
+    Accepts ``pmid:``/``PMID:``/``doi:``/``arxiv:`` prefixes, PubMed/DOI/arXiv URLs,
+    bare DOIs and bare arXiv IDs. A bare integer is a PMID. ``None`` when the reference
+    cannot be interpreted unambiguously.
     """
-    if text is None:
+    if text is None or isinstance(text, bool):
         return None
     raw = str(text).strip()
     lowered = raw.lower()
-    if lowered.startswith("pmid:") or lowered.startswith("pubmed:") or "pubmed.ncbi" in lowered:
+    if lowered.startswith(("pmid:", "pubmed:")) or "ncbi.nlm.nih.gov" in lowered:
         value = normalize_pmid(raw)
         return key("pmid", value) if value else None
     arxiv = normalize_arxiv(raw)
-    if arxiv and (lowered.startswith("arxiv") or "arxiv.org" in lowered or _ARXIV_DOI.match(normalize_doi(raw) or "")
-                  or _ARXIV_NEW.match(raw) or _ARXIV_OLD.match(raw)):
+    if arxiv:
         return key("arxiv", arxiv)
+    if lowered.startswith("arxiv") or "arxiv.org" in lowered:
+        return None
     doi = normalize_doi(raw)
     if doi:
         return key("doi", doi)
-    if re.fullmatch(r"\d{1,9}", raw):
+    if _ASCII_DIGITS.fullmatch(raw):
         value = normalize_pmid(raw)
         return key("pmid", value) if value else None
     return None
 
 
-def identifiers_of(pmid=None, doi=None, arxiv_id=None) -> tuple[dict[str, str], list[str]]:
-    """Normalize the identifier fields of one record. Returns (valid, invalid_raw_values)."""
-    found, invalid = {}, []
-    for kind, raw in (("pmid", pmid), ("doi", doi), ("arxiv", arxiv_id)):
+def identifiers_of(pmid=None, doi=None, arxiv_id=None, native_kind=None, native_id=None
+                   ) -> tuple[dict[str, str], list[str], list[str]]:
+    """Normalize one record's identifier fields.
+
+    Returns ``(valid, invalid_raw_values, contradictions)``. A contradiction means the
+    record names two different identifiers of one kind (native vs. explicit field, or a
+    DataCite arXiv DOI vs. the arXiv field); such a record must be quarantined.
+    """
+    found, invalid, contradictions = {}, [], []
+    candidates = [("pmid", pmid, "pmid"), ("doi", doi, "doi"), ("arxiv", arxiv_id, "arxiv_id")]
+    if native_kind in ("pmid", "arxiv") and native_id not in (None, ""):
+        candidates.insert(0, (native_kind, native_id, "native_id"))
+    for kind, raw, label in candidates:
         if raw in (None, ""):
             continue
         value = NORMALIZERS[kind](raw)
         if value is None:
-            invalid.append(f"{kind}={raw!r}")
+            invalid.append(f"{label}={raw!r}")
+            continue
+        if kind == "doi":
+            alias = _ARXIV_DOI.match(value)
+            if alias:  # A DataCite arXiv DOI is an alias of the arXiv record itself.
+                kind, value, label = "arxiv", normalize_arxiv(alias.group(1)), "doi(arXiv alias)"
+                if value is None:
+                    invalid.append(f"doi={raw!r}")
+                    continue
+        if kind in found and found[kind] != value:
+            contradictions.append(f"{kind}: {found[kind]} vs {value} ({label})")
             continue
         found[kind] = value
-    # A DataCite arXiv DOI is a reliable alias of the arXiv record itself.
-    if "doi" in found:
-        alias = _ARXIV_DOI.match(found["doi"])
-        if alias:
-            base = normalize_arxiv(alias.group(1))
-            if base and found.get("arxiv", base) == base:
-                found["arxiv"] = base
-                del found["doi"]
-    return found, invalid
+    return found, invalid, contradictions
 
 
 def normalize_title(title: str | None) -> str:
@@ -148,7 +235,7 @@ class ResolvedPaper:
     paper_key: str
     identifiers: dict[str, set[str]] = field(default_factory=lambda: defaultdict(set))
     record_ids: list[str] = field(default_factory=list)
-    status: str = "identified"  # identified | conflict | unidentified
+    status: str = "identified"  # identified | conflict | quarantined | unidentified
     merge_basis: set[str] = field(default_factory=set)
 
 
@@ -176,54 +263,84 @@ class Resolution:
     identifier_index: dict[str, str]
     conflicts: list[dict]
     invalid_identifiers: list[dict]
+    ambiguous: set[str] = field(default_factory=set)
+    quarantined: list[dict] = field(default_factory=list)
+
+    def classify(self, reference) -> tuple[str, str | None]:
+        """``(status, key)``: ``resolved`` (paper key), ``ambiguous``, ``not_found``
+        (parsed identifier, not retrieved) or ``unparseable``."""
+        if isinstance(reference, str) and is_opaque(reference.strip()):
+            ref = reference.strip()
+            return ("resolved", ref) if ref in self.papers else ("not_found", ref)
+        parsed = parse_reference(reference)
+        if parsed is None:
+            return "unparseable", None
+        if parsed in self.ambiguous:
+            return "ambiguous", parsed
+        if parsed in self.identifier_index:
+            return "resolved", self.identifier_index[parsed]
+        return "not_found", parsed
 
     def lookup(self, reference) -> str | None:
-        """Map any identifier reference (or an existing paper key) to a paper key."""
-        if reference in self.papers:
-            return reference
-        parsed = parse_reference(reference)
-        return self.identifier_index.get(parsed) if parsed else None
+        """Map an identifier reference (or an opaque key) to a paper key; never ambiguous."""
+        status, value = self.classify(reference)
+        return value if status == "resolved" else None
 
 
-def resolve(records: Iterable[tuple[str, dict[str, str], str | None, list[str]]]) -> Resolution:
-    """Resolve records ``(record_id, identifiers, native_key, invalid)`` to paper keys.
+def _opaque(prefix: str, record_id: str) -> str:
+    return f"{prefix}{hashlib.sha256(record_id.encode()).hexdigest()[:16]}"
 
-    ``identifiers`` maps kind -> normalized value. ``native_key`` is the record's primary
-    source identifier key (used when a component is in conflict). Records with no valid
-    identifier receive a unique ``unidentified:`` key and are never merged.
+
+def resolve(records: Iterable[tuple]) -> Resolution:
+    """Resolve records ``(record_id, identifiers, native_key, invalid[, contradictions])``.
+
+    ``identifiers`` maps kind -> normalized value; ``native_key`` is the record's primary
+    source identifier key, used to key records inside a conflicting component.
     """
-    records = list(records)
+    records = [tuple(r) + ((),) * (5 - len(r)) for r in records]
     uf = _UnionFind()
-    for record_id, ids, _, _ in records:
+    for _, ids, _, _, contradictions in records:
+        if contradictions:
+            continue
         keys = [key(k, v) for k, v in ids.items()]
         for k in keys:
             uf.find(k)
         for a, b in zip(keys, keys[1:]):
             uf.union(a, b)
     components = defaultdict(lambda: defaultdict(set))
-    for record_id, ids, _, _ in records:
-        for k, v in ids.items():
-            components[uf.find(key(k, v))][k].add(v)
+    for _, ids, _, _, contradictions in records:
+        if not contradictions:
+            for k, v in ids.items():
+                components[uf.find(key(k, v))][k].add(v)
     conflicting = {root for root, kinds in components.items() if any(len(vals) > 1 for vals in kinds.values())}
 
-    record_to_paper, papers, index, invalid = {}, {}, {}, []
-    conflicts = []
-    for root in sorted(conflicting):
-        conflicts.append({"component": sorted(key(k, v) for k, vals in components[root].items() for v in vals),
-                          "reason": "distinct identifiers of the same kind would be merged",
-                          "resolution": "not merged; records keyed by native identifier"})
-    for record_id, ids, native_key, bad in records:
+    record_to_paper, papers, index, invalid, quarantined = {}, {}, {}, [], []
+    conflicts = [{"component": sorted(key(k, v) for k, vals in components[root].items() for v in vals),
+                  "reason": "distinct identifiers of the same kind would be merged",
+                  "resolution": "not merged; records keyed by native identifier or an opaque key; "
+                                "shared identifiers are ambiguous and never resolve"}
+                 for root in sorted(conflicting)]
+    conflict_native, conflict_ids = set(), set()
+    for record_id, ids, native_key, bad, contradictions in records:
         if bad:
             invalid.append({"record_id": record_id, "invalid": list(bad)})
-        if not ids:
-            digest = hashlib.sha256(record_id.encode()).hexdigest()[:16]
-            pkey = f"unidentified:{digest}"
+        if contradictions:
+            pkey = _opaque("quarantined:", record_id)
+            paper = papers.setdefault(pkey, ResolvedPaper(pkey, status="quarantined"))
+            quarantined.append({"record_id": record_id, "paper_key": pkey, "contradictions": list(contradictions)})
+        elif not ids:
+            pkey = _opaque("unidentified:", record_id)
             paper = papers.setdefault(pkey, ResolvedPaper(pkey, status="unidentified"))
         else:
-            root = uf.find(key(*next(iter(ids.items()))))
+            own = {key(k, v) for k, v in ids.items()}
+            root = uf.find(next(iter(own)))
             if root in conflicting:
-                pkey = native_key if native_key in {key(k, v) for k, v in ids.items()} else \
-                    min(key(k, v) for k, v in ids.items())
+                conflict_ids |= own
+                if native_key in own:
+                    pkey = native_key
+                    conflict_native.add(pkey)
+                else:
+                    pkey = _opaque("ambiguous:", record_id)
                 paper = papers.setdefault(pkey, ResolvedPaper(pkey, status="conflict"))
             else:
                 kinds = components[root]
@@ -232,23 +349,16 @@ def resolve(records: Iterable[tuple[str, dict[str, str], str | None, list[str]]]
                 paper = papers.setdefault(pkey, ResolvedPaper(pkey))
                 if len(kinds) > 1:
                     paper.merge_basis.update(kinds)
-            for k, v in ids.items():
-                paper.identifiers[k].add(v)
-                if paper.status != "conflict":
-                    index[key(k, v)] = pkey
-                else:
-                    index.setdefault(key(k, v), None)
+                for k in own:
+                    index[k] = pkey
+        for k, v in ids.items():
+            paper.identifiers[k].add(v)
         paper.record_ids.append(record_id)
         record_to_paper[record_id] = pkey
-    # Identifiers of a conflicting component are ambiguous: a bare lookup must not pick one.
-    index = {k: v for k, v in index.items() if v is not None}
-    for paper in papers.values():
-        if paper.status == "conflict":
-            for k, vals in paper.identifiers.items():
-                for v in vals:
-                    index.pop(key(k, v), None)
-            index[paper.paper_key] = paper.paper_key
-    return Resolution(record_to_paper, papers, index, conflicts, invalid)
+    for pkey in conflict_native:
+        index[pkey] = pkey  # a native ID inside a conflict still names exactly one record
+    ambiguous = conflict_ids - conflict_native
+    return Resolution(record_to_paper, papers, index, conflicts, invalid, ambiguous, quarantined)
 
 
 def possible_duplicates(papers: dict[str, dict]) -> list[dict]:

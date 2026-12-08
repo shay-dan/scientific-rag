@@ -14,7 +14,8 @@ from pathlib import Path
 import re
 from typing import Callable, Iterable
 
-from .contracts import (ConceptAnnotation, DiscoveredPaper, ExperimentConfiguration, KnownPositive,
+from .coerce import convert, is_missing, to_bool, to_int, to_mapping, to_str, to_strings
+from .contracts import (CACHE_VALUES, ConceptAnnotation, ContractError, DiscoveredPaper, ExperimentConfiguration, KnownPositive,
                         RelevanceJudgment, ResearchQuestion, SearchExecution, SearchOccurrence)
 from .dataset import MiningDataset
 
@@ -25,43 +26,67 @@ def read_jsonl(path) -> list[dict]:
     return [json.loads(line) for line in Path(path).read_text(encoding="utf-8-sig").splitlines() if line.strip()]
 
 
-def _pick(cls, row: dict) -> dict:
-    return {k: v for k, v in row.items() if k in cls.__dataclass_fields__ and v is not None and v == v}
+S, I, B, L, M = to_str, to_int, to_bool, to_strings, to_mapping
+_REQ = {"required": True}
+SPECS = {
+    "configuration": {**{f: (S, {}) for f in ("label", "planner_prompt", "schema", "selector", "query_strategy",
+                                             "screening", "adaptive_policy", "generation_group")},
+                      "configuration_id": (S, _REQ), "attributes": (M, {})},
+    "search": {**{f: (S, {}) for f in ("plan_id", "query_id", "expression", "error", "execution_key", "cache",
+                                      "physical_id", "generation_id")},
+               **{f: (S, _REQ) for f in ("search_id", "configuration_id", "question_id", "source", "status")},
+               **{f: (I, {}) for f in ("allocated_slots", "native_total", "order")},
+               "lost_records": (I, {"default": 0}), "reserve": (B, {"default": False})},
+    "paper": {**{f: (S, {}) for f in ("native_id", "pmid", "doi", "arxiv_id", "title", "abstract")},
+              "source": (S, _REQ), "year": (I, {}), "publication_types": (L, {})},
+    "judgment": {"question_id": (S, _REQ), "paper_ref": (S, _REQ), "label": (I, {}),
+                 **{f: (S, {"default": ""}) for f in ("assessor", "rationale", "provenance")},
+                 "assessor_kind": (S, {"default": "unknown"}), "reviewed": (B, {"default": False})},
+    "known_positive": {"question_id": (S, _REQ), "paper_ref": (S, _REQ),
+                       "reference_source": (S, {"default": ""}), "note": (S, {"default": ""})},
+    "question": {"question_id": (S, _REQ), "text": (S, {}), "concepts": (L, {}), "comparators": (L, {})},
+    "concept": {**{f: (S, _REQ) for f in ("question_id", "paper_ref", "concept")}, "present": (B, _REQ),
+                "kind": (S, {"default": "concept"}), "annotator": (S, {"default": ""})},
+}
 
 
 def from_tables(configurations: Iterable[dict], searches: Iterable[dict], occurrences: Iterable[dict],
                 judgments: Iterable[dict] = (), known_positives: Iterable[dict] = (), questions: Iterable[dict] = (),
                 concept_annotations: Iterable[dict] = (), **options) -> MiningDataset:
-    """Build a dataset from flat rows. Occurrence rows carry DiscoveredPaper fields inline."""
-    def occurrence(row):
-        paper = _pick(DiscoveredPaper, row)
-        if "publication_types" in paper and isinstance(paper["publication_types"], str):
-            paper["publication_types"] = tuple(t for t in paper["publication_types"].split(";") if t)
-        return SearchOccurrence(row["search_id"], int(row["rank"]), DiscoveredPaper(**paper))
+    """Build a dataset from flat rows with strict, non-truncating conversion (see ``coerce``).
 
-    def search(row):
-        data = _pick(SearchExecution, row)
-        for name in ("allocated_slots", "native_total", "order", "lost_records"):
-            if name in data and data[name] != "":
-                data[name] = int(data[name])
-            elif name in data:
-                del data[name]
-        if "reserve" in data and isinstance(data["reserve"], str):
-            data["reserve"] = data["reserve"].strip().lower() in ("1", "true", "yes")
-        return SearchExecution(**data)
+    Occurrence rows carry DiscoveredPaper fields inline. A judgment with
+    ``assessor_kind="human"`` must state ``reviewed`` explicitly (true/false); otherwise
+    ``reviewed`` defaults to false. All row errors of a table are reported together.
+    """
+    def build(rows, kind, make):
+        out, errors = [], []
+        for n, row in enumerate(rows, 1):
+            try:
+                out.append(make(row, convert(row, SPECS[kind], f"{kind} row {n}")))
+            except ContractError as exc:
+                errors.append(str(exc) if str(exc).startswith(kind) else f"{kind} row {n}: {exc}")
+        if errors:
+            raise ContractError("; ".join(errors))
+        return out
 
-    def judgment(row):
-        data = _pick(RelevanceJudgment, row)
-        label = data.get("label")
-        data["label"] = None if label in (None, "") else int(label)
-        return RelevanceJudgment(**data)
+    def judgment(row, data):
+        if data.get("assessor_kind") == "human" and is_missing(row.get("reviewed")):
+            raise ContractError("human judgment must state reviewed explicitly (true or false)")
+        return RelevanceJudgment(**{"label": None, **data})
 
-    return MiningDataset([ExperimentConfiguration(**_pick(ExperimentConfiguration, r)) for r in configurations],
-                         [search(r) for r in searches], [occurrence(r) for r in occurrences],
-                         [judgment(r) for r in judgments],
-                         [KnownPositive(**_pick(KnownPositive, r)) for r in known_positives],
-                         [ResearchQuestion(**_pick(ResearchQuestion, r)) for r in questions],
-                         [ConceptAnnotation(**_pick(ConceptAnnotation, r)) for r in concept_annotations], **options)
+    def occurrence(row, data):
+        rank = to_int(row.get("rank"), "rank", required=True)
+        search_id = to_str(row.get("search_id"), "search_id", required=True)
+        return SearchOccurrence(search_id, rank, DiscoveredPaper(**data))
+
+    return MiningDataset(build(configurations, "configuration", lambda r, d: ExperimentConfiguration(**d)),
+                         build(searches, "search", lambda r, d: SearchExecution(**d)),
+                         build(occurrences, "paper", occurrence),
+                         build(judgments, "judgment", judgment),
+                         build(known_positives, "known_positive", lambda r, d: KnownPositive(**d)),
+                         build(questions, "question", lambda r, d: ResearchQuestion(**d)),
+                         build(concept_annotations, "concept", lambda r, d: ConceptAnnotation(**d)), **options)
 
 
 def _year(date) -> int | None:
@@ -70,20 +95,66 @@ def _year(date) -> int | None:
 
 
 def search_status(*, expression, error, total, returned) -> str:
+    """Status for summary rows that list returned identifiers only (historical study)."""
     if not expression:
         return "compile_failed"
     if error:
         return "request_failed"
     if not returned:
-        return "zero_results"
+        return "request_failed" if total else "zero_results"
     return "ok"
+
+
+def classify_outcome(result: dict | None, *, expression) -> dict:
+    """Classify one recorded runner outcome (raw.py result row or Stage 2A checkpoint).
+
+    Returns ``status``, ``kept`` records, ``lost`` count, ``error``, ``cache`` and the
+    ``physical_id`` hint (``original_search_id`` of a cache hit).
+    """
+    if result is None:
+        return dict(status="pending", kept=[], lost=0, error=None, cache=None, physical_hint=None)
+    cache = result.get("cache")
+    if cache is not None and cache not in CACHE_VALUES:
+        raise ContractError(f"unknown cache value {cache!r}")
+    error = result.get("error")
+    out = dict(kept=[], lost=0, error=error, cache=cache, physical_hint=result.get("original_search_id"))
+    if not expression:
+        return dict(out, status="compile_failed", cache=cache if cache == "not_submitted" else None)
+    if error:
+        # Failed fetches leave placeholder rows; they are not returned records.
+        return dict(out, status="blocked" if cache == "not_submitted" else "request_failed")
+    if cache == "not_submitted":
+        return dict(out, status="blocked", error="not_submitted")
+    records = result.get("records") or []
+    raw_ids = result.get("raw_ids") or []
+    kept = [r for r in records if r.get("id") and not r.get("loss")]
+    returned = max(len(records), len(raw_ids))
+    if returned == 0:
+        total = result.get("total")
+        if total is None:
+            return dict(out, status="request_failed", error="no_records_and_no_native_total")
+        if to_int(total, "total") > 0:
+            return dict(out, status="request_failed", error="empty_page_despite_positive_total")
+        return dict(out, status="zero_results")
+    return dict(out, status="ok", kept=kept, lost=returned - len(kept))
+
+
+def _paper(source, r) -> DiscoveredPaper:
+    return DiscoveredPaper(source=source, native_id=to_str(r.get("id"), "id"), doi=r.get("doi") or None,
+                           title=r.get("title"), abstract=r.get("abstract"), year=_year(r.get("date")),
+                           publication_types=tuple(t for t in (r.get("types") or ()) if t))
 
 
 def from_raw_results(rows: Iterable[dict], configurations: Iterable[ExperimentConfiguration] | None = None, *,
                      configuration_of: Callable[[dict], str] = lambda r: r["arm"],
                      generation_group: str | None = None, judgments=(), known_positives=(), questions=(),
                      **options) -> MiningDataset:
-    """Convert ``raw.py`` result rows. Records with a ``loss`` marker count as lost, not occurrences."""
+    """Convert ``raw.py`` result rows (one row per logical search, not for Stage 2A).
+
+    Records with a ``loss`` marker, and returned IDs without records, count as lost.
+    ``cache=not_submitted`` with an error (open circuit) is ``blocked``, not a request.
+    Cache hits keep their logical search and point at the original physical search.
+    """
     rows = list(rows)
     configs = {c.configuration_id: c for c in (configurations or [])}
     searches, occurrences = [], []
@@ -91,25 +162,19 @@ def from_raw_results(rows: Iterable[dict], configurations: Iterable[ExperimentCo
         cid = configuration_of(row)
         configs.setdefault(cid, ExperimentConfiguration(cid, query_strategy=row.get("arm"),
                                                         generation_group=generation_group))
-        records = row.get("records") or []
-        kept = [r for r in records if not r.get("loss") and r.get("id")]
-        lost = len(records) - len(kept)
-        status = search_status(expression=row.get("expression"), error=row.get("error"), total=row.get("total"),
-                               returned=len(records) or len(row.get("raw_ids") or []))
-        if status != "ok":  # failed fetches leave placeholder rows; they are not returned records
-            kept, lost = [], 0
+        outcome = classify_outcome(row, expression=row.get("expression"))
         searches.append(SearchExecution(
             search_id=row["search_id"], configuration_id=cid, question_id=row["question_id"], source=row["source"],
-            status=status, plan_id=row.get("plan_id") or f"{row['question_id']}:plan",
+            status=outcome["status"], plan_id=row.get("plan_id") or f"{row['question_id']}:plan",
             query_id=f"{row['question_id']}.{row['subquery']}" if row.get("subquery") is not None else None,
-            expression=row.get("expression"), allocated_slots=row.get("limit"), native_total=row.get("total"),
-            order=row.get("subquery"), lost_records=lost, error=row.get("error"),
+            expression=row.get("expression"), allocated_slots=to_int(row.get("limit"), "limit"),
+            native_total=to_int(row.get("total"), "total"), order=to_int(row.get("subquery"), "subquery"),
+            lost_records=outcome["lost"], error=outcome["error"], cache=outcome["cache"],
+            physical_id=outcome["physical_hint"] or row["search_id"],
             execution_key=json.dumps([row["source"], row.get("expression"), row.get("limit")])))
-        for r in kept:
-            native = str(r["id"])
-            occurrences.append(SearchOccurrence(row["search_id"], int(r["rank"]), DiscoveredPaper(
-                source=row["source"], native_id=native, doi=r.get("doi") or None, title=r.get("title"),
-                abstract=r.get("abstract"), year=_year(r.get("date")), publication_types=tuple(r.get("types") or ()))))
+        for r in outcome["kept"]:
+            occurrences.append(SearchOccurrence(row["search_id"], to_int(r.get("rank"), "rank", required=True),
+                                                _paper(row["source"], r)))
     return MiningDataset(configs.values(), searches, occurrences, judgments, known_positives, questions, **options)
 
 
@@ -129,6 +194,7 @@ def load_planning_mining_study(directory, *, include_labels: bool = True) -> Min
             search_id=row["search"], configuration_id=arm, question_id=question, source=row["source"], status=status,
             plan_id=f"{question}:fixture-plan", query_id=f"{question}.{step}", expression=row.get("expression"),
             allocated_slots=row.get("limit"), native_total=row.get("n"), order=int(step), error=row.get("error"),
+            cache=row.get("cache"), physical_id=row["search"],
             execution_key=json.dumps([row["source"], row.get("expression"), row.get("limit")])))
         for rank, native in enumerate(ids, 1):
             occurrences.append(SearchOccurrence(row["search"], rank, DiscoveredPaper(row["source"], native_id=native)))
@@ -156,7 +222,7 @@ def configuration_from_planner_row(row: dict, *, query_strategy: str | None = No
     """
     prompt = row.get("prompt_variant")
     schema = row.get("schema")
-    selector = row.get("selection_policy") or row.get("actual_selector")
+    selector = row.get("selector") or row.get("selection_policy") or row.get("actual_selector")
     parts = [p for p in (prompt, schema, selector, query_strategy, screening, adaptive_policy) if p]
     group = ":".join(str(row.get(k, "?")) for k in ("campaign_id", "prompt_variant", "generation_schema"))
     return ExperimentConfiguration(
@@ -167,7 +233,15 @@ def configuration_from_planner_row(row: dict, *, query_strategy: str | None = No
                     if k in row})
 
 
+def planner_generation_id(row: dict) -> str:
+    """Question-level generation identity: one planner call within one campaign."""
+    return f"{row['campaign_id']}|{row['call_id']}"
+
+
 def planner_plan_id(row: dict) -> str:
-    """Per-question plan identity: the upstream call plus the projected schema and selector."""
-    selector = row.get("selection_policy") or row.get("actual_selector")
-    return f"{row['call_id']}|{row.get('schema')}|{selector}"
+    """Per-question plan provenance: campaign, call, projected schema, requested and actual
+    selector. Distinct campaigns never collide. The planner's own content plan IDs
+    (``ordered_plan_id``) are separate and unchanged."""
+    requested = row.get("selector") or row.get("selection_policy")
+    return "|".join(str(v) for v in (row["campaign_id"], row["call_id"], row.get("schema"), requested,
+                                      row.get("actual_selector") or requested))
