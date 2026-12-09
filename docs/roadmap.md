@@ -1367,3 +1367,18 @@ criteria are satisfied locally. Under the repository's stage rules, Stage 1B rem
 **in review** until owner-approved merge and green CI/Security CI on main. Stage 2
 retrieval work is a separate authorization. Production container security remains a
 separate release gate; no baseline tag is created.
+
+## Stage 1B-S container security (2026-12-08)
+
+Owner-authorized local remediation is on `research/stage-1b-container-security`.
+The unchanged Stage 1B revision was rebuilt against the current Debian 13.8 Python
+base: APT was already fixed, while six high OpenSSL findings remained. The targeted
+Dockerfile upgrade now pulls Debian's OpenSSL fix and its two package dependencies.
+The corrected image has no fixable high or critical findings in the local Trivy gate;
+an including-unfixed scan reports 47 high findings without available fixes. Frozen
+Stage 1B replay, compiler compatibility, and service integration passed. See the
+[dated Stage 1B-S acceptance report](../cost-aware-pipeline/evaluation/stage1bs-container-security-2026-12-08.md)
+for full commands, images, tests, and limitations. The full LF-archive Docker suite
+passed 1,278/1,338 with 60 skips; service integration passed 59/59. This stage
+remains local for owner review; no merge, deployment, production tag, or next-stage
+start is authorized.
