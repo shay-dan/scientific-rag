@@ -18,16 +18,17 @@ NCBI's no-key policy allows at most three requests per second and asks for an `e
 
 ## Programmatic command
 
-Run from `C:\src\scientific-rag-stage2-docs` in PowerShell. Set a valid Entrez contact email in the current shell; the command passes it to the container without writing it to the manifest. The owner has authorized only these five keys. The Docker image supplies Python 3.11 and repository-constrained dependencies.
+Run from `C:\src\scientific-rag-stage2-docs` in PowerShell. The owner approved using the configured Git email as the Entrez contact; the command passes it to the container without writing it to the manifest. The owner has authorized only these five keys. The Docker image supplies Python 3.11 and repository-constrained dependencies.
 
 ```powershell
-$env:ENTREZ_EMAIL = '<owner-provided-contact-email>'
+$env:ENTREZ_EMAIL = git config user.email
 $revision = git rev-parse HEAD
+$dirty = if (git status --porcelain) { 'true' } else { 'false' }
 docker run --rm -v "${PWD}\cost-aware-pipeline:/app:ro" `
   -v "C:\src\handoffs\scientific-rag-stage1b:/handoff:ro" `
   -v "C:\src\scientific-rag-stage2a-private-output:/research" `
   -e STAGE1B_HANDOFF=/handoff -e STAGE2A_SOURCE_REVISION=$revision `
-  -e STAGE2A_SOURCE_DIRTY=false -e ENTREZ_EMAIL `
+  -e STAGE2A_SOURCE_DIRTY=$dirty -e ENTREZ_EMAIL `
   scientific-rag-stage1bs:after python -B -m scripts.planning_mining.stage2a_notebook `
   /handoff --output /research/campaign --live --owner-authorized `
   --pilot-search-id Q1.4fd91868f044ccb7a36c.1.pubmed.scoped `

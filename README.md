@@ -20,9 +20,10 @@ orchestration.
 
 The Stage 1B research planner and mining evaluation framework are implemented as
 opt-in research tools. Their frozen planning and synthetic evaluation checks are
-reproducible offline. Stage 2A six-arm retrieval is a frozen *design*, not a
-completed live comparison; no independently accepted relevance labels or
-scientific-outcome winner are available. See the [experiment registry](docs/research/experiment-registry.md).
+reproducible offline. Stage 2A six-arm retrieval remains a frozen *design*;
+only a five-key live mining pilot has run. The full comparison, independently
+accepted relevance labels and a scientific-outcome winner are unavailable.
+See the [experiment registry](docs/research/experiment-registry.md).
 
 ## Key capabilities
 
