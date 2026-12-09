@@ -8,7 +8,8 @@ orchestration.
 
 [Watch the 55-second demo](cost-aware-pipeline/docs/demo/scientific-rag-demo.mp4) ·
 [Open the maintained application](cost-aware-pipeline/) ·
-[Browse the documentation](docs/README.md)
+[Browse the documentation](docs/README.md) ·
+[Research evidence and reproducibility](docs/research/README.md)
 
 [![Scientific RAG animated preview](cost-aware-pipeline/docs/demo/scientific-rag-preview.gif)](cost-aware-pipeline/docs/demo/scientific-rag-demo.mp4)
 
@@ -16,6 +17,12 @@ orchestration.
 > validated medical system and must not be used as a substitute for professional
 > judgment. Semantic verification is implemented, but live accuracy calibration
 > is unfinished and the default mode remains `off`.
+
+The Stage 1B research planner and mining evaluation framework are implemented as
+opt-in research tools. Their frozen planning and synthetic evaluation checks are
+reproducible offline. Stage 2A six-arm retrieval is a frozen *design*, not a
+completed live comparison; no independently accepted relevance labels or
+scientific-outcome winner are available. See the [experiment registry](docs/research/experiment-registry.md).
 
 ## Key capabilities
 
@@ -163,6 +170,7 @@ scientific-rag/
 ## Documentation
 
 - [Documentation index](docs/README.md)
+- [Research documentation and Stage 2A notebook](docs/research/README.md)
 - [Engineering roadmap](docs/roadmap.md) and [project history](docs/engineering-handover.md)
 - [Instructions for coding agents](AGENTS.md)
 - [Application and operations manual](cost-aware-pipeline/README.md)

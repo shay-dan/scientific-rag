@@ -6,6 +6,7 @@ The root README is the project overview. The maintained application's
 ## Start here
 
 - [Engineering roadmap — authoritative staged plan and status](roadmap.md)
+- [Research registry, decisions, architecture, notebook and reproducibility](research/README.md)
 - [Engineering handover — project history, milestones, experiments, decisions](engineering-handover.md)
 - [Instructions for coding agents](../AGENTS.md)
 - [Engineering Case Study — architectural decisions, measured results, tradeoffs, and limitations](../cost-aware-pipeline/docs/engineering-case-study.md)

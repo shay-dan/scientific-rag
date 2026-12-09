@@ -1,6 +1,6 @@
 # Scientific RAG — engineering roadmap
 
-**Status:** authoritative planning document. Last updated 2026-11-24 (accepted main includes Stage 20G; Stage 20H foundation and stacked follow-ups in review).
+**Status:** authoritative engineering plan; stage status below is historical unless a later dated outcome is linked. Research-documentation overlay updated 2026-12-09 at baseline `638c0801cb21dbdca6065a8dba2c5201500e8aa8`.
 **Origin:** owner-approved *Master Implementation Plan*, which consolidated an independent
 audit, a reconciled R0–R13 roadmap, a discovery/evidence-acquisition addendum, and the
 historical engineering handover. Changes to this file require owner approval and an entry
@@ -21,6 +21,18 @@ Operating rules for agents are in [`AGENTS.md`](../AGENTS.md). History, complete
   pipeline-version bump, migrations, and how to restore prior behavior.
 
 ## Stage status
+
+**Stage 2 research documentation and reproducibility:** local work for owner review
+on `research/stage-2-reproducibility`. This stage documents the implemented Stage 1B
+planner and audited mining evaluation framework, the provisionally judged historical
+mining study, and the frozen Stage 2A design. It does not run Stage 2A academic
+retrieval or change production behavior. See the [research registry](research/experiment-registry.md),
+[research roadmap](research/roadmap.md), and [notebook guide](research/reproducibility.md).
+
+The accepted Stage 1B planning framework and Stage 1B-S container security
+remediation are present in this baseline; consult their dated acceptance reports
+for their measured scope. Older Stage 1B-R text below describes its then-current
+review state, not the status of this baseline.
 
 Agent A **Stage 1B-R** has targeted audit remediation committed locally for owner review.
 Its [acceptance report](../cost-aware-pipeline/evaluation/stage1br-remediation-2026-12-06.md)
