@@ -18,12 +18,28 @@ orchestration.
 > judgment. Semantic verification is implemented, but live accuracy calibration
 > is unfinished and the default mode remains `off`.
 
-The Stage 1B research planner and mining evaluation framework are implemented as
-opt-in research tools. Their frozen planning and synthetic evaluation checks are
-reproducible offline. The frozen Stage 2A six-arm mining campaign has completed
-all 40 physical search keys with 66/66 task checkpoints. Independently accepted
-relevance labels and a scientific-outcome winner are still unavailable.
-See the [experiment registry](docs/research/experiment-registry.md).
+## Research progress
+
+The Stage 1B planning framework, Stage 1B-S security remediation, mining
+evaluation framework, and reproducible research notebook have passed their
+respective research and engineering acceptance checks. The Original production
+planner remains the control; these acceptances do not promote an experimental
+configuration into production.
+
+The frozen Stage 2A campaign completed 40 physical search keys and 66/66 task
+checkpoints. Independent review reproduced 62 successful HTTP request inventory
+rows, 205 logical record occurrences and 86 question–paper identities. It
+accepted **data collection and descriptive accounting**, with zero human gold
+labels; no scientific winner was established. [Independent acceptance](cost-aware-pipeline/evaluation/stage2a-independent-acceptance-2026-12-09.md) ·
+[full campaign report](cost-aware-pipeline/evaluation/stage2a-full-mining-2026-12-09.md) ·
+[experiment registry](docs/research/experiment-registry.md)
+
+Blinded human relevance annotation is pending. Stage 3A screening and Agent B
+ingestion, representation and embedding studies are in progress and have no
+independent acceptance here. [Stage 2B compiler research](docs/research/stage2b-compiler-proposal.md)
+is proposed; adaptive mining and full RAG comparisons are later research work.
+See the [research roadmap](docs/research/roadmap.md) and
+[reproducibility guide](docs/research/reproducibility.md).
 
 ## Key capabilities
 

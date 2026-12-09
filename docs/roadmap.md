@@ -1,6 +1,6 @@
 # Scientific RAG — engineering roadmap
 
-**Status:** authoritative engineering plan; stage status below is historical unless a later dated outcome is linked. Research-documentation overlay updated 2026-12-09 at baseline `638c0801cb21dbdca6065a8dba2c5201500e8aa8`.
+**Status:** authoritative engineering plan; stage status below is historical unless a later dated outcome is linked. Current research status was updated 2026-12-09 after independent Stage 2A collection acceptance at `1d3aa58f5357394e4e66b86dac84e371be9591c5`. Research acceptance does not change the production `main` release status.
 **Origin:** owner-approved *Master Implementation Plan*, which consolidated an independent
 audit, a reconciled R0–R13 roadmap, a discovery/evidence-acquisition addendum, and the
 historical engineering handover. Changes to this file require owner approval and an entry
@@ -22,24 +22,29 @@ Operating rules for agents are in [`AGENTS.md`](../AGENTS.md). History, complete
 
 ## Stage status
 
-**Stage 2 research documentation and reproducibility:** local work for owner review
-on `research/stage-2-reproducibility`. This stage documents the implemented Stage 1B
-planner and audited mining evaluation framework, the provisionally judged historical
-mining study, and the frozen Stage 2A design. The initial documentation commit
-did not run academic retrieval or change production behavior. See the [research registry](research/experiment-registry.md),
-[research roadmap](research/roadmap.md), and [notebook guide](research/reproducibility.md).
+**Research status (2026-12-09):** Stage 1B planning research, Stage 1B-S
+container security remediation, the mining evaluation framework, and the Stage 2
+research notebook/reproducibility work have passed their respective acceptance
+checks. Their reports are indexed in the [experiment registry](research/experiment-registry.md)
+and [research index](research/README.md). These checks do not authorize a
+production planner switch or establish human-reviewed scientific relevance.
 
-**Stage 2A update (2026-12-09):** the owner-authorized frozen PubMed/arXiv
-campaign completed all 40 physical keys and 66/66 checkpoints under the unchanged
-manifest. Independent gold-label review remains pending. Measured outcomes,
-private provenance and limits are in the [full campaign report](../cost-aware-pipeline/evaluation/stage2a-full-mining-2026-12-09.md);
-the [pilot report](../cost-aware-pipeline/evaluation/stage2a-five-key-pilot-2026-12-09.md)
-remains the historical record of the first five keys.
+**Stage 2A data collection:** the frozen campaign completed 40 physical keys and
+66/66 checkpoints. [Independent review](../cost-aware-pipeline/evaluation/stage2a-independent-acceptance-2026-12-09.md)
+accepted the descriptive accounting: 62 successful HTTP inventory rows, 205
+logical occurrences and 86 question–paper identities. The accepted commit is
+contained in the published `research/stage-2-mining` branch. Blinded human
+relevance annotation and owner acceptance of gold labels remain pending before
+scientific arm comparison. The [full campaign report](../cost-aware-pipeline/evaluation/stage2a-full-mining-2026-12-09.md)
+and historical [pilot report](../cost-aware-pipeline/evaluation/stage2a-five-key-pilot-2026-12-09.md)
+retain their original scopes and limitations.
 
-The accepted Stage 1B planning framework and Stage 1B-S container security
-remediation are present in this baseline; consult their dated acceptance reports
-for their measured scope. Older Stage 1B-R text below describes its then-current
-review state, not the status of this baseline.
+**Active and future research:** Stage 3A screening and Agent B ingestion,
+representation and embedding studies are in progress, without independent
+acceptance recorded here. Stage 2B compiler comparison is [proposed](research/stage2b-compiler-proposal.md),
+not implemented. Adaptive mining and full RAG comparisons are future work.
+See the [current research roadmap](research/roadmap.md). The older stage notes
+below are historical records of their then-current review state.
 
 Agent A **Stage 1B-R** has targeted audit remediation committed locally for owner review.
 Its [acceptance report](../cost-aware-pipeline/evaluation/stage1br-remediation-2026-12-06.md)
@@ -1189,6 +1194,7 @@ load evidence; large synthetic evaluation sets presented as gold data.
 
 | Date | Decision | Evidence / reason |
 |---|---|---|
+| 2026-12-09 | Record independent Stage 2A **data collection** acceptance on the research branch and keep human relevance annotation and production promotion separate. | [Independent review](../cost-aware-pipeline/evaluation/stage2a-independent-acceptance-2026-12-09.md) reproduced sanitized manifest, checkpoint, logical-search and identity accounting; it did not inspect original native bodies or accept scientific effectiveness. Stage 3A and Agent B work remain in progress; Stage 2B, adaptive mining and full RAG comparisons are future research. |
 | 2026-12-06 | Implement the separately authorized Stage 1B-R audit remediation in the existing worktree. | Reproduced campaign collision, malformed-response persistence, skip accounting, v3 export metadata and credential-boundary defects. Keep the absolute budget fixed and container security remediation separately scoped. |
 | 2026-12-05 | Consolidate Agent A planning on its local research branch. Use S2, component salvage, caps of 12/4 and first-four as provisional research defaults. | Frozen campaigns reproduce 135 selector views and 34 ordered plans. The Original control and production S0 remain available. See the [Stage 1B acceptance report](../cost-aware-pipeline/evaluation/stage1b-planning-2026-12-05.md). |
 | 2026-11-21 | Mark Stage 20D complete (`ff8954e`) and record the terminal Stage 20F v1 stop. Put Stage 20G in review: consolidated opt-in routing/recovery policy, v2 E2E protocol with a capped same-model fallback, scoped stops and a single-command operator workflow; R9 four-arm plan. | E001 refusal was local admission (estimate over-reserved output by 1,000 tokens; no window wait; single route). Production defaults, prompts, schemas and the R7D contract are unchanged; worst-case modeled reservation unchanged at $0.81632; no live calls. |

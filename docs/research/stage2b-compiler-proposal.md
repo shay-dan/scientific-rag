@@ -1,6 +1,6 @@
 # Stage 2B proposal: controlled query-compiler comparison
 
-**Status: proposal only.** No compiler, planner, selector, model route, budget or production behavior changes are authorized by this document. The Stage 2A [query audit](../../cost-aware-pipeline/evaluation/stage2a-query-inspection-2026-12-09.md) identifies plausible failure modes; the five-key pilot is too small to choose a winner.
+**Status: proposal only.** No compiler, planner, selector, model route, budget or production behavior changes are authorized by this document. The Stage 2A [query audit](../../cost-aware-pipeline/evaluation/stage2a-query-inspection-2026-12-09.md) identifies plausible failure modes. The completed three-question [collection](../../cost-aware-pipeline/evaluation/stage2a-independent-acceptance-2026-12-09.md) has no human relevance labels and cannot choose a compiler winner.
 
 ## Question and controls
 
