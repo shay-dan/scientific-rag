@@ -29,10 +29,12 @@ mining study, and the frozen Stage 2A design. The initial documentation commit
 did not run academic retrieval or change production behavior. See the [research registry](research/experiment-registry.md),
 [research roadmap](research/roadmap.md), and [notebook guide](research/reproducibility.md).
 
-**Stage 2A update (2026-12-09):** the separately owner-authorized five-key
-PubMed/arXiv pilot completed under the unchanged manifest. The full campaign and
-gold-label review remain pending. Native outcomes, private output provenance and
-limits are in the [pilot report](../cost-aware-pipeline/evaluation/stage2a-five-key-pilot-2026-12-09.md).
+**Stage 2A update (2026-12-09):** the owner-authorized frozen PubMed/arXiv
+campaign completed all 40 physical keys and 66/66 checkpoints under the unchanged
+manifest. Independent gold-label review remains pending. Measured outcomes,
+private provenance and limits are in the [full campaign report](../cost-aware-pipeline/evaluation/stage2a-full-mining-2026-12-09.md);
+the [pilot report](../cost-aware-pipeline/evaluation/stage2a-five-key-pilot-2026-12-09.md)
+remains the historical record of the first five keys.
 
 The accepted Stage 1B planning framework and Stage 1B-S container security
 remediation are present in this baseline; consult their dated acceptance reports
