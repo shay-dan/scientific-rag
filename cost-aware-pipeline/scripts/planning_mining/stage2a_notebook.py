@@ -133,7 +133,7 @@ def mine(prepared, *, owner_authorized: bool = False, max_new_searches: int | No
 
 
 def mine_selected(prepared, search_ids: list[str], *, owner_authorized: bool = False,
-                  contact: str | None = None):
+                  contact: str | None = None, run_ids: list[str] | None = None):
     """Run a fixed <=5-key pilot through RawRun with the frozen checkpoint contract.
 
     Selection changes execution order only; it never edits the frozen manifest.
@@ -141,8 +141,6 @@ def mine_selected(prepared, search_ids: list[str], *, owner_authorized: bool = F
     """
     if not owner_authorized:
         raise PermissionError("Live academic mining requires explicit owner authorization")
-    if not contact or "@" not in contact:
-        raise ValueError("Set a valid Entrez contact email before noninteractive mining")
     tasks = {t["search_id"]: t for t in prepared["manifest"]["tasks"]}
     if not 1 <= len(search_ids) <= 5 or len(set(search_ids)) != len(search_ids):
         raise ValueError("Choose one to five distinct search IDs")
@@ -150,6 +148,9 @@ def mine_selected(prepared, search_ids: list[str], *, owner_authorized: bool = F
         raise ValueError("Pilot IDs must name executable frozen tasks")
     if len({execution_key(tasks[sid]) for sid in search_ids}) != len(search_ids):
         raise ValueError("Pilot IDs must name distinct physical search keys")
+    active_ids = run_ids if run_ids is not None else search_ids
+    if not active_ids or len(set(active_ids)) != len(active_ids) or not set(active_ids) <= set(search_ids):
+        raise ValueError("This run must select a nonempty subset of the fixed pilot allowlist")
     folder = prepared["folder"]
     allowlist = folder / "pilot-allowlist.json"
     allowed = dict(search_ids=search_ids,
@@ -170,9 +171,11 @@ def mine_selected(prepared, search_ids: list[str], *, owner_authorized: bool = F
         raise ValueError("Existing physical searches exceed this pilot allowlist")
     from scripts.planning_mining.raw import RawRun, EUTILS
 
-    pending = [tasks[sid] for sid in search_ids if sid not in by_id]
+    pending = [tasks[sid] for sid in active_ids if sid not in by_id]
     if not pending:
         return dict(new_retrieve_invocations=0, checkpoint_count=len(by_id))
+    if any(t["source"] == "pubmed" for t in pending) and (not contact or "@" not in contact):
+        raise ValueError("Set a valid Entrez contact email before PubMed mining")
     native = folder / "native" / uuid.uuid4().hex
     runner = RawRun(native)
     original_get = runner.session.get
@@ -269,6 +272,7 @@ def main() -> None:
     parser.add_argument("--owner-authorized", action="store_true")
     parser.add_argument("--max-new-searches", type=int)
     parser.add_argument("--pilot-search-id", action="append", default=[])
+    parser.add_argument("--pilot-run-id", action="append", default=[])
     args = parser.parse_args()
     prepared = prepare(args.handoff, args.output)
     print(json.dumps(dict(verified_files=prepared["verified_files"],
@@ -279,7 +283,8 @@ def main() -> None:
         if args.pilot_search_id:
             print(json.dumps(mine_selected(prepared, args.pilot_search_id,
                                            owner_authorized=args.owner_authorized,
-                                           contact=os.environ.get("ENTREZ_EMAIL"))))
+                                           contact=os.environ.get("ENTREZ_EMAIL"),
+                                           run_ids=args.pilot_run_id or None)))
         else:
             mine(prepared, owner_authorized=args.owner_authorized,
                  max_new_searches=args.max_new_searches, contact=os.environ.get("ENTREZ_EMAIL"))

@@ -122,12 +122,16 @@ class FrozenNotebook(unittest.TestCase):
 
         with patch.object(raw, "RawRun", FakeRun):
             first = lab.mine_selected(self.prepared, selected, owner_authorized=True,
-                                      contact="test@example.invalid")
+                                      run_ids=[arxiv["search_id"]])
+            partial = lab.preflight(self.prepared)
+            self.assertEqual(partial["pending"], 65)
+            lab.mine_selected(self.prepared, selected, owner_authorized=True,
+                              run_ids=[pubmed["search_id"]], contact="test@example.invalid")
             second = lab.mine_selected(self.prepared, selected, owner_authorized=True,
                                        contact="test@example.invalid")
-        self.assertEqual(first["new_retrieve_invocations"], 2)
+        self.assertEqual(first["new_retrieve_invocations"], 1)
         self.assertEqual(second["new_retrieve_invocations"], 0)
-        self.assertEqual(called, selected)
+        self.assertEqual(called, selected[::-1])
         self.assertEqual(lab.preflight(self.prepared)["pending"], 64)
         with self.assertRaises(ValueError):
             lab.mine_selected(self.prepared, selected[::-1], owner_authorized=True,
