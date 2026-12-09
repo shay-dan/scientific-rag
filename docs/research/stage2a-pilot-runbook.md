@@ -1,5 +1,11 @@
 # Frozen Stage 2A five-key pilot
 
+**Historical runbook:** this records the first five keys and their then-current
+authorization. The full frozen campaign subsequently completed and passed
+[independent collection review](../../cost-aware-pipeline/evaluation/stage2a-independent-acceptance-2026-12-09.md).
+Use the [reproducibility guide](reproducibility.md) to reopen all 66 checkpoints
+offline; this pilot procedure is not a request to run more searches.
+
 The persistent private campaign is `C:\src\scientific-rag-stage2a-private-output\campaign`. Its frozen runner folder is `selector_retrieval\ddb29c12e6aaf371e95f`. The manifest SHA-256 is `fed5b1af57fbae4870babda95e2f565febdfb90195226f4d8122a929876b207c`. Initial preparation verified 24 handoff files and replayed 3 smoke generations, 9 full generations, 27 full projections and 135 selector views with no model request. The manifest contains 6 configurations, 3 questions, 18 mappings, 17 plans, 66 tasks, 65 ready tasks, 1 compilation failure, 40 distinct ready keys, 340 distinct-plan slots and 360 logical slots. These are design counts, not retrieval outcomes. The [query inspection](../../cost-aware-pipeline/evaluation/stage2a-query-inspection-2026-12-09.md) explains the five selected keys.
 
 ## Exact selected tasks
