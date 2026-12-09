@@ -101,3 +101,35 @@ class FrozenNotebook(unittest.TestCase):
         ev = lab.evaluation(self.prepared, self.handoff)
         self.assertTrue(any(row["status"] == "zero_results" for row in ev.searches()))
         self.assertTrue(any(row["status"] == "pending" for row in ev.searches()))
+
+    def test_selected_pilot_preserves_manifest_and_allowlist(self):
+        tasks = self.prepared["manifest"]["tasks"]
+        pubmed = next(t for t in tasks if t["status"] == "ready" and t["source"] == "pubmed")
+        arxiv = next(t for t in tasks if t["status"] == "ready" and t["source"] == "arxiv")
+        selected = [pubmed["search_id"], arxiv["search_id"]]
+        called = []
+
+        class FakeRun:
+            def __init__(self, directory):
+                self.run_id = "mock-pilot"
+                self.session = type("Session", (), {"get": lambda *a, **kw: None,
+                                                     "close": lambda *a: None})()
+
+            def retrieve(self, task):
+                called.append(task["search_id"])
+                return dict(records=[], total=0, warnings=None, translation=None,
+                            raw_ids=[], cache="miss")
+
+        with patch.object(raw, "RawRun", FakeRun):
+            first = lab.mine_selected(self.prepared, selected, owner_authorized=True,
+                                      contact="test@example.invalid")
+            second = lab.mine_selected(self.prepared, selected, owner_authorized=True,
+                                       contact="test@example.invalid")
+        self.assertEqual(first["new_retrieve_invocations"], 2)
+        self.assertEqual(second["new_retrieve_invocations"], 0)
+        self.assertEqual(called, selected)
+        self.assertEqual(lab.preflight(self.prepared)["pending"], 64)
+        with self.assertRaises(ValueError):
+            lab.mine_selected(self.prepared, selected[::-1], owner_authorized=True,
+                              contact="test@example.invalid")
+        self.assertEqual(len(lab.evaluation(self.prepared, self.handoff).searches()), 70)

@@ -14,9 +14,12 @@ from pathlib import Path
 import platform
 import re
 import subprocess
+import time
+import uuid
 
 from scripts.mining_evaluation import MiningEvaluation
-from scripts.mining_evaluation.selector_retrieval import inventory, load_selector_retrieval, read_snapshot
+from scripts.mining_evaluation.selector_retrieval import (execution_key, inventory, load_selector_retrieval,
+                                                         read_snapshot, task_sha256)
 from scripts.planning_mining.checkpoints import atomic_json
 from scripts.planning_mining.replay import run as replay_planning, verify_inputs
 from scripts.planning_mining.stage2a_reference import build_frozen_manifest
@@ -91,7 +94,9 @@ def prepare(handoff: Path, output: Path | None = None):
             raise ValueError("Manifest checksum changed; refuse resume")
         if initial != provenance:
             revision_key = hashlib.sha256(json.dumps(provenance, sort_keys=True).encode()).hexdigest()
-            atomic_json(folder / "resume-provenance" / f"{revision_key}.json", provenance)
+            history_dir = folder / "resume-provenance"
+            history_dir.mkdir(exist_ok=True)
+            atomic_json(history_dir / f"{revision_key}.json", provenance)
     else:
         atomic_json(provenance_path, provenance)
         initial = provenance
@@ -125,6 +130,77 @@ def mine(prepared, *, owner_authorized: bool = False, max_new_searches: int | No
     return prepared["runner"]["run_selector_retrieval"](
         prepared["manifest"], prepared["folder"], execute=True,
         retry_failed=False, max_new_searches=max_new_searches, contact=contact)
+
+
+def mine_selected(prepared, search_ids: list[str], *, owner_authorized: bool = False,
+                  contact: str | None = None):
+    """Run a fixed <=5-key pilot through RawRun with the frozen checkpoint contract.
+
+    Selection changes execution order only; it never edits the frozen manifest.
+    The persisted allowlist makes a resumed pilot unable to add a sixth key.
+    """
+    if not owner_authorized:
+        raise PermissionError("Live academic mining requires explicit owner authorization")
+    if not contact or "@" not in contact:
+        raise ValueError("Set a valid Entrez contact email before noninteractive mining")
+    tasks = {t["search_id"]: t for t in prepared["manifest"]["tasks"]}
+    if not 1 <= len(search_ids) <= 5 or len(set(search_ids)) != len(search_ids):
+        raise ValueError("Choose one to five distinct search IDs")
+    if any(sid not in tasks or tasks[sid]["status"] != "ready" for sid in search_ids):
+        raise ValueError("Pilot IDs must name executable frozen tasks")
+    if len({execution_key(tasks[sid]) for sid in search_ids}) != len(search_ids):
+        raise ValueError("Pilot IDs must name distinct physical search keys")
+    folder = prepared["folder"]
+    allowlist = folder / "pilot-allowlist.json"
+    allowed = dict(search_ids=search_ids,
+                   task_sha256=[task_sha256(tasks[sid]) for sid in search_ids],
+                   manifest_sha256=prepared["provenance"]["manifest_sha256"])
+    if allowlist.exists():
+        if json.loads(allowlist.read_text(encoding="utf-8")) != allowed:
+            raise ValueError("Pilot allowlist changed; refuse additional search keys")
+    else:
+        atomic_json(allowlist, allowed)
+    manifest, existing, _ = read_snapshot(folder, snapshot="checkpoints")
+    if manifest != prepared["manifest"]:
+        raise ValueError("Manifest changed since preparation")
+    by_id = {r["search_id"]: r for r in existing}
+    pilot_keys = {execution_key(tasks[sid]) for sid in search_ids}
+    if any(execution_key(tasks[sid]) not in pilot_keys for sid, r in by_id.items()
+           if r.get("cache") == "miss"):
+        raise ValueError("Existing physical searches exceed this pilot allowlist")
+    from scripts.planning_mining.raw import RawRun, EUTILS
+
+    pending = [tasks[sid] for sid in search_ids if sid not in by_id]
+    if not pending:
+        return dict(new_retrieve_invocations=0, checkpoint_count=len(by_id))
+    native = folder / "native" / uuid.uuid4().hex
+    runner = RawRun(native)
+    original_get = runner.session.get
+
+    def get_with_contact(url, **kwargs):
+        if url.startswith(EUTILS):
+            kwargs["params"] = {**kwargs.get("params", {}), "email": contact}
+        return original_get(url, **kwargs)
+
+    runner.session.get = get_with_contact
+    count = 0
+    (folder / "checkpoints").mkdir(exist_ok=True)
+    try:
+        for task in pending:
+            start = time.monotonic()
+            result = runner.retrieve(task)
+            record = {**task, **result, "task_sha256": task_sha256(task),
+                      "seconds": time.monotonic() - start,
+                      "native_directory": str(native.relative_to(folder)),
+                      "attempt_id": runner.run_id}
+            checkpoint = prepared["runner"]["_retr_checkpoint"](folder, task)
+            atomic_json(checkpoint, record)
+            count += 1
+    finally:
+        runner.session.close()
+    # Do not write results.json here: checkpoint files remain the authoritative snapshot.
+    return dict(new_retrieve_invocations=count,
+                checkpoint_count=preflight(prepared)["checkpoint_count"])
 
 
 def evaluation(prepared, handoff: Path):
@@ -192,6 +268,7 @@ def main() -> None:
     parser.add_argument("--live", action="store_true")
     parser.add_argument("--owner-authorized", action="store_true")
     parser.add_argument("--max-new-searches", type=int)
+    parser.add_argument("--pilot-search-id", action="append", default=[])
     args = parser.parse_args()
     prepared = prepare(args.handoff, args.output)
     print(json.dumps(dict(verified_files=prepared["verified_files"],
@@ -199,8 +276,13 @@ def main() -> None:
                           preflight=preflight(prepared),
                           source_revision=prepared["current_provenance"]["source_revision"]), indent=2))
     if args.live:
-        mine(prepared, owner_authorized=args.owner_authorized,
-             max_new_searches=args.max_new_searches, contact=os.environ.get("ENTREZ_EMAIL"))
+        if args.pilot_search_id:
+            print(json.dumps(mine_selected(prepared, args.pilot_search_id,
+                                           owner_authorized=args.owner_authorized,
+                                           contact=os.environ.get("ENTREZ_EMAIL"))))
+        else:
+            mine(prepared, owner_authorized=args.owner_authorized,
+                 max_new_searches=args.max_new_searches, contact=os.environ.get("ENTREZ_EMAIL"))
     ev = evaluation(prepared, args.handoff)
     exported = export(prepared, ev, args.output / "evaluation")
     print(json.dumps(dict(postflight=preflight(prepared), exported=exported), indent=2))
