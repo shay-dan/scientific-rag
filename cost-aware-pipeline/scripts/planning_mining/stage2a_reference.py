@@ -1,4 +1,4 @@
-"""Build the actual frozen Stage 2A manifest offline with the reference runner (test helper).
+"""Build the actual frozen Stage 2A manifest offline with the reference runner.
 
 Executes ``prepare_selector_retrieval`` from the checksum-verified handoff file
 ``reference/cell_30_selector_retrieval.py`` and ``compile_queries`` from the frozen

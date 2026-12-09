@@ -564,7 +564,7 @@ class RemediationAuditProbes(unittest.TestCase):  # second independent audit, P1
 class FrozenSixArmManifest(unittest.TestCase):  # H1 acceptance
     @classmethod
     def setUpClass(cls):
-        from tests.stage2a_reference import build_frozen_manifest, synthetic_checkpoints
+        from scripts.planning_mining.stage2a_reference import build_frozen_manifest, synthetic_checkpoints
         cls.root = Path(os.environ["STAGE1B_HANDOFF"])
         with TemporaryDirectory() as tmp:
             cls.manifest, cls.ns, cls.printed = build_frozen_manifest(cls.root, Path(tmp))

@@ -31,6 +31,18 @@ class FrozenNotebook(unittest.TestCase):
                             for row in ev.searches()))
         self.assertEqual(self.prepared["inventory"]["nominal_slots_distinct_plans"], 340)
         self.assertEqual(self.prepared["inventory"]["logical_slots"], 360)
+        self.assertEqual(ev.dataset.label_policy, "gold_only")
+        self.assertEqual(len(lab.inspection_frames(self.prepared, ev)["compiled"]), 66)
+        provenance = self.prepared["provenance"]
+        self.assertEqual(len(provenance["source_revision"]), 40)
+        self.assertIsInstance(provenance["source_dirty"], bool)
+        self.assertIn("requests", {k.lower() for k in provenance["dependencies"]})
+        self.assertEqual(len(provenance["manifest_sha256"]), 64)
+
+    def test_human_gold_requires_confirmation(self):
+        ev = lab.evaluation(self.prepared, self.handoff)
+        with self.assertRaises(PermissionError):
+            lab.import_human_annotations(ev, Path("missing.csv"), Path("missing-key.json"))
 
     def test_all_notebook_cells_execute_offline(self):
         notebook = Path(__file__).parents[1] / "scripts/planning_mining/stage2a_research.ipynb"

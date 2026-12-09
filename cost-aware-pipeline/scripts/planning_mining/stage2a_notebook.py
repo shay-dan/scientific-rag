@@ -5,15 +5,21 @@ directory outside the checkout. Importing this module never opens a network clie
 """
 from __future__ import annotations
 
+import argparse
 import hashlib
+from importlib.metadata import distributions
 import json
+import os
 from pathlib import Path
-import tempfile
+import platform
+import re
+import subprocess
 
 from scripts.mining_evaluation import MiningEvaluation
 from scripts.mining_evaluation.selector_retrieval import inventory, load_selector_retrieval, read_snapshot
+from scripts.planning_mining.checkpoints import atomic_json
 from scripts.planning_mining.replay import run as replay_planning, verify_inputs
-from tests.stage2a_reference import build_frozen_manifest
+from scripts.planning_mining.stage2a_reference import build_frozen_manifest
 
 
 EXPECTED = {
@@ -25,12 +31,40 @@ EXPECTED = {
 
 
 def default_output() -> Path:
-    return Path(tempfile.gettempdir()) / "scientific-rag-stage2a"
+    return Path.home() / "ScientificRAG-Stage2A"
 
 
 def _source_root() -> Path:
     app_root = Path(__file__).resolve().parents[2]
     return app_root.parent if app_root.name == "cost-aware-pipeline" else app_root
+
+
+def _git_output(*args: str) -> str | None:
+    try:
+        return subprocess.check_output(["git", "-C", str(_source_root()), *args],
+                                       text=True, stderr=subprocess.DEVNULL).strip()
+    except (OSError, subprocess.CalledProcessError):
+        return None
+
+
+def environment_provenance(manifest_path: Path) -> dict:
+    """Record the actual source and runtime, with explicit container Git fallback."""
+    revision = _git_output("rev-parse", "HEAD") or os.environ.get("STAGE2A_SOURCE_REVISION")
+    dirty_text = _git_output("status", "--porcelain", "--untracked-files=all")
+    if dirty_text is None:
+        dirty_env = os.environ.get("STAGE2A_SOURCE_DIRTY")
+        dirty = None if dirty_env is None else dirty_env.lower() == "true"
+    else:
+        dirty = bool(dirty_text)
+    if not revision or not re.fullmatch(r"[0-9a-f]{40}", revision) or dirty is None:
+        raise ValueError("Exact source revision and dirty status required; set STAGE2A_SOURCE_REVISION "
+                         "and STAGE2A_SOURCE_DIRTY=true/false when Git is unavailable")
+    dependencies = {name: d.version for d in distributions()
+                    if (name := d.metadata.get("Name"))}
+    return dict(source_revision=revision, source_dirty=dirty,
+                python_version=platform.python_version(),
+                dependencies=dict(sorted(dependencies.items(), key=lambda x: x[0].lower())),
+                manifest_sha256=hashlib.sha256(manifest_path.read_bytes()).hexdigest())
 
 
 def prepare(handoff: Path, output: Path | None = None):
@@ -49,8 +83,21 @@ def prepare(handoff: Path, output: Path | None = None):
             raise ValueError(f"Frozen manifest changed: {key}={counts.get(key)!r}, expected {value}")
     run_id = namespace["_retr_hash"](manifest)[:20]
     folder = output / "selector_retrieval" / run_id
+    provenance_path = folder / "provenance.json"
+    provenance = environment_provenance(folder / "manifest.json")
+    if provenance_path.exists():
+        initial = json.loads(provenance_path.read_text(encoding="utf-8"))
+        if initial["manifest_sha256"] != provenance["manifest_sha256"]:
+            raise ValueError("Manifest checksum changed; refuse resume")
+        if initial != provenance:
+            revision_key = hashlib.sha256(json.dumps(provenance, sort_keys=True).encode()).hexdigest()
+            atomic_json(folder / "resume-provenance" / f"{revision_key}.json", provenance)
+    else:
+        atomic_json(provenance_path, provenance)
+        initial = provenance
     return dict(verified_files=verified, planning_replay=replay, inventory=counts,
-                manifest=manifest, folder=folder, runner=namespace, preparation_log=printed)
+                manifest=manifest, folder=folder, runner=namespace, preparation_log=printed,
+                provenance=initial, current_provenance=provenance)
 
 
 def preflight(prepared):
@@ -73,6 +120,8 @@ def mine(prepared, *, owner_authorized: bool = False, max_new_searches: int | No
         raise PermissionError("Live academic mining requires explicit owner authorization")
     if max_new_searches is None or not 1 <= max_new_searches <= 40:
         raise ValueError("Set a positive max_new_searches of at most 40")
+    if not contact or "@" not in contact:
+        raise ValueError("Set a valid Entrez contact email before noninteractive mining")
     return prepared["runner"]["run_selector_retrieval"](
         prepared["manifest"], prepared["folder"], execute=True,
         retry_failed=False, max_new_searches=max_new_searches, contact=contact)
@@ -81,7 +130,41 @@ def mine(prepared, *, owner_authorized: bool = False, max_new_searches: int | No
 def evaluation(prepared, handoff: Path):
     selector_rows = Path(handoff) / "evidence" / "selector_rows.json"
     return MiningEvaluation(load_selector_retrieval(
-        prepared["folder"], selector_rows_path=selector_rows, snapshot="checkpoints"))
+        prepared["folder"], selector_rows_path=selector_rows, snapshot="checkpoints",
+        label_policy="gold_only"))
+
+
+HUMAN_GOLD_CONFIRMATION = "I confirm independently reviewed human labels"
+
+
+def import_human_annotations(ev: MiningEvaluation, annotations: Path, private_key: Path,
+                             *, confirmation: str = "") -> MiningEvaluation:
+    if confirmation != HUMAN_GOLD_CONFIRMATION:
+        raise PermissionError("Explicit confirmation of independently reviewed human labels required")
+    key = json.loads(Path(private_key).read_text(encoding="utf-8"))
+    return ev.with_annotations(annotations, key, assessor_kind="human", reviewed=True)
+
+
+def inspection_frames(prepared, ev: MiningEvaluation):
+    """Small DataFrames for notebook inspection; no requests or judgments."""
+    import pandas as pd
+
+    plans = {p["id"]: p for p in prepared["manifest"]["plans"]}
+    planned = []
+    for mapping in prepared["manifest"]["mapping"]:
+        plan = plans[mapping["plan_id"]]
+        for n, step in enumerate(plan["response"]["plan"], 1):
+            planned.append(dict(arm=mapping["arm"], question_id=mapping["base_question_id"],
+                                plan_id=plan["id"], step=n, subquery=step["query"],
+                                source_type=step["source_type"],
+                                external_sources=step.get("external_sources", [])))
+    compiled = []
+    for task in prepared["manifest"]["tasks"]:
+        compiled.append({k: task.get(k) for k in ("base_question_id", "question_id", "search_id",
+                                                  "subquery_text", "source", "expression", "limit",
+                                                  "status", "error_type")})
+    return dict(planned=pd.DataFrame(planned), compiled=pd.DataFrame(compiled),
+                outcomes=ev.searches(frame=True), metrics=ev.summary(frame=True))
 
 
 def export(prepared, ev: MiningEvaluation, directory: Path):
@@ -90,13 +173,38 @@ def export(prepared, ev: MiningEvaluation, directory: Path):
     if directory.is_relative_to(_source_root()):
         raise ValueError("Export outside the source checkout")
     files = ev.export(directory)
-    manifest_path = prepared["folder"] / "manifest.json"
-    provenance = dict(manifest_sha256=hashlib.sha256(manifest_path.read_bytes()).hexdigest(),
+    provenance = dict(**prepared["provenance"],
+                      current_runtime=prepared["current_provenance"],
                       inventory=inventory(prepared["manifest"]),
                       planning_replay=prepared["planning_replay"],
                       checkpoint_count=preflight(prepared)["checkpoint_count"],
-                      label_policy="gold_only; unreviewed labels are provisional")
+                      judgments=ev.reports()["judgments"])
     path = directory / "provenance.json"
     path.write_text(json.dumps(provenance, indent=2), encoding="utf-8")
     files["provenance.json"] = str(path)
     return files
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Frozen Stage 2A planning and bounded mining")
+    parser.add_argument("handoff", type=Path)
+    parser.add_argument("--output", type=Path, default=default_output())
+    parser.add_argument("--live", action="store_true")
+    parser.add_argument("--owner-authorized", action="store_true")
+    parser.add_argument("--max-new-searches", type=int)
+    args = parser.parse_args()
+    prepared = prepare(args.handoff, args.output)
+    print(json.dumps(dict(verified_files=prepared["verified_files"],
+                          planning_replay=prepared["planning_replay"],
+                          preflight=preflight(prepared),
+                          source_revision=prepared["current_provenance"]["source_revision"]), indent=2))
+    if args.live:
+        mine(prepared, owner_authorized=args.owner_authorized,
+             max_new_searches=args.max_new_searches, contact=os.environ.get("ENTREZ_EMAIL"))
+    ev = evaluation(prepared, args.handoff)
+    exported = export(prepared, ev, args.output / "evaluation")
+    print(json.dumps(dict(postflight=preflight(prepared), exported=exported), indent=2))
+
+
+if __name__ == "__main__":
+    main()
