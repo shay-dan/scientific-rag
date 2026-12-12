@@ -41,11 +41,37 @@ verified the installed fixed versions. Trivy 0.70.0 with the 12 December
 13:08 UTC database, `--severity HIGH,CRITICAL --ignore-unfixed --exit-code 1`,
 found zero Debian OS findings. The intermediate image scan exited 1 for
 two Python build-tool findings (jaraco.context and wheel). The complete
-production recipe already removes its packaging tools. A green full
-candidate image scan remains required.
+production recipe already removes its packaging tools.
 
-A routine full candidate image build and image-based application verification
-were blocked by dependency download failures in this environment. No
-provider requests, deployment or merge took place. Rollback is a revert of
-the Dockerfile change, with any proposed replacement image subject to the
-same package verification and unchanged security scan.
+## Offline runtime validation
+
+To recover from the PyPI failures, assembled an offline runtime with the
+corrected Debian layer, application checkout and the already installed Python
+distributions from the maintained application image at
+bc053c12916c1d52cf8745e864a4ee84b9a03035. Its requirements and constraints
+matched the current checkout after newline normalization. The assembly used
+the production packaging-tool removal and application user setup. The offline
+runtime image digest was
+sha256:23cf07bac93786feecdf7b0413a2a83c7e521b4f837ab741494d9cbc6d1ac6d2.
+Trivy used the same scanner, database and failure policy as the package
+layer. It exited 0 with zero HIGH or CRITICAL vulnerability findings and
+no reported secrets. This verifies the corrected runtime with cached
+distributions. A fresh build through public PyPI and a standard Security
+workflow on the unpublished candidate remain pending.
+
+| Offline verification in the corrected runtime | Collected | Passed | Failed | Skipped |
+|---|---:|---:|---:|---:|
+| python -m unittest -v tests.test_api_contracts tests.test_auth | 35 | 35 | 0 | 0 |
+| RUN_INTEGRATION_TESTS=1 python -m unittest discover -s tests/integration -t . -v | 59 | 59 | 0 | 0 |
+
+The full deterministic command python -m unittest discover -s tests -v
+was started and stopped after reproducing the existing heartbeat cancellation
+stall in test_transient_renewal_errors_do_not_cancel. It had no final count.
+The isolated heartbeat change and its successful application CI are on
+draft PR [#37](https://github.com/shay-dan/scientific-rag/pull/37), separate
+from the container branch. The PR's Security job reproduced the glibc
+finding on the unchanged main image.
+
+No provider requests, deployment or merge took place. Rollback is a revert
+of the Dockerfile change, with any replacement image subject to the same
+package verification and unchanged security scan.
