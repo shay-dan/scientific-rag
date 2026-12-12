@@ -1,0 +1,86 @@
+{
+  "arxiv_native_versions/revised_edition": {
+    "abstentions": 0,
+    "cases": 1,
+    "correct": 1,
+    "false_merges": 0,
+    "missed_duplicates": 0
+  },
+  "controlled_perturbation/author_year_disagreement": {
+    "abstentions": 0,
+    "cases": 1,
+    "correct": 1,
+    "false_merges": 0,
+    "missed_duplicates": 0
+  },
+  "controlled_perturbation/conflicting_identifiers": {
+    "abstentions": 1,
+    "cases": 1,
+    "correct": 1,
+    "false_merges": 0,
+    "missed_duplicates": 0
+  },
+  "controlled_perturbation/missing_identity": {
+    "abstentions": 1,
+    "cases": 1,
+    "correct": 1,
+    "false_merges": 0,
+    "missed_duplicates": 0
+  },
+  "crossref_depositor/correction": {
+    "abstentions": 0,
+    "cases": 8,
+    "correct": 8,
+    "false_merges": 0,
+    "missed_duplicates": 0
+  },
+  "crossref_depositor/preprint_publication": {
+    "abstentions": 0,
+    "cases": 8,
+    "correct": 8,
+    "false_merges": 0,
+    "missed_duplicates": 0
+  },
+  "crossref_depositor/retraction": {
+    "abstentions": 0,
+    "cases": 3,
+    "correct": 3,
+    "false_merges": 0,
+    "missed_duplicates": 0
+  },
+  "datacite_depositor/revised_edition": {
+    "abstentions": 0,
+    "cases": 6,
+    "correct": 6,
+    "false_merges": 0,
+    "missed_duplicates": 0
+  },
+  "ncbi_id_converter/natural_missing_metadata": {
+    "abstentions": 0,
+    "cases": 1,
+    "correct": 1,
+    "false_merges": 0,
+    "missed_duplicates": 0
+  },
+  "ncbi_id_converter/same_publication": {
+    "abstentions": 0,
+    "cases": 11,
+    "correct": 11,
+    "false_merges": 0,
+    "missed_duplicates": 0
+  },
+  "retraction_watch/retraction": {
+    "abstentions": 0,
+    "cases": 5,
+    "correct": 5,
+    "false_merges": 0,
+    "missed_duplicates": 0
+  },
+  "weak_distinct_registrations/same_normalized_title": {
+    "abstentions": 0,
+    "cases": 6,
+    "correct": 6,
+    "false_merges": 0,
+    "missed_duplicates": 0
+  }
+}

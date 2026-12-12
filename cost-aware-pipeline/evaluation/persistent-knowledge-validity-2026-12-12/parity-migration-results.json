@@ -1,0 +1,41 @@
+{
+  "backfill": {
+    "concurrent_citation_reads": null,
+    "distinct_shared_index_artifacts": 8,
+    "interrupted_event_embedding_builds": 1,
+    "links": 16,
+    "on_and_rollback_resolved_citations": 19,
+    "partial_links": null,
+    "statuses": {
+      "conflict": 2,
+      "linked": 16,
+      "unresolved": 1
+    }
+  },
+  "cross_tenant_probes_blocked": 3,
+  "parity": {
+    "enhanced": {
+      "comparisons": 6,
+      "exact_context_by_identifier": 6,
+      "ordered_full_context_equal": 6,
+      "stable_identifier_set": 6
+    },
+    "hybrid_basic": {
+      "comparisons": 6,
+      "exact_context_by_identifier": 6,
+      "ordered_full_context_equal": 6,
+      "stable_identifier_set": 6
+    },
+    "naive": {
+      "comparisons": 6,
+      "exact_context_by_identifier": 6,
+      "ordered_full_context_equal": 6,
+      "stable_identifier_set": 6
+    }
+  },
+  "scratch_fixture": {
+    "frozen_papers": 8,
+    "legacy_citations": 19,
+    "legacy_runs_in_scope": 3
+  }
+}

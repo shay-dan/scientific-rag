@@ -1,0 +1,690 @@
+{
+  "arms": {
+    "a": {
+      "ingestion_loop_elapsed_ms": 11488.658,
+      "mode": "per_run",
+      "operations": {
+        "acquisition_mock_fetch": 321,
+        "chunks_compute": 232,
+        "chunks_hit": 89,
+        "chunks_insert": 232,
+        "embedding_compute": 232,
+        "embedding_hit": 89,
+        "embedding_insert": 232,
+        "index_compute": 232,
+        "index_hit": 89,
+        "index_insert": 232,
+        "parse_compute": 232,
+        "parse_hit": 89,
+        "parse_insert": 232,
+        "postgres_index_rows": 1174,
+        "source_compute": 232,
+        "source_hit": 89,
+        "source_insert": 232
+      },
+      "server": {
+        "pgvector": "0.8.7",
+        "postgres": "16.16 (Debian 16.16-1.pgdg12+1)"
+      },
+      "simulated_changed_editions": 0,
+      "simulated_changed_occurrences": 0,
+      "storage": {
+        "row_bytes": 4298703,
+        "tables": {
+          "alias": {
+            "bytes": 42377,
+            "rows": 370
+          },
+          "alias_hold": {
+            "bytes": 0,
+            "rows": 0
+          },
+          "artifact": {
+            "bytes": 1475304,
+            "rows": 1160
+          },
+          "assessment": {
+            "bytes": 0,
+            "rows": 0
+          },
+          "dependency": {
+            "bytes": 191400,
+            "rows": 1160
+          },
+          "edition": {
+            "bytes": 18185,
+            "rows": 173
+          },
+          "execution": {
+            "bytes": 161447,
+            "rows": 1160
+          },
+          "head": {
+            "bytes": 56603,
+            "rows": 173
+          },
+          "identity_hold": {
+            "bytes": 0,
+            "rows": 0
+          },
+          "materialization": {
+            "bytes": 184440,
+            "rows": 1160
+          },
+          "observation": {
+            "bytes": 306176,
+            "rows": 321
+          },
+          "relation": {
+            "bytes": 0,
+            "rows": 0
+          },
+          "relation_claim": {
+            "bytes": 0,
+            "rows": 0
+          },
+          "run": {
+            "bytes": 1905,
+            "rows": 18
+          },
+          "run_evidence": {
+            "bytes": 255179,
+            "rows": 321
+          },
+          "search_entry": {
+            "bytes": 1521584,
+            "rows": 1174
+          },
+          "source_revision": {
+            "bytes": 84103,
+            "rows": 321
+          }
+        }
+      },
+      "timings_ms": {
+        "acquire": {
+          "median_ms": 0.004,
+          "n": 321,
+          "p95_ms": 0.007,
+          "total_ms": 1.559
+        },
+        "chunks": {
+          "median_ms": 0.113,
+          "n": 232,
+          "p95_ms": 0.241,
+          "total_ms": 31.65
+        },
+        "embedding": {
+          "median_ms": 0.12,
+          "n": 232,
+          "p95_ms": 0.286,
+          "total_ms": 35.074
+        },
+        "index": {
+          "median_ms": 0.023,
+          "n": 232,
+          "p95_ms": 0.05,
+          "total_ms": 6.125
+        },
+        "parse": {
+          "median_ms": 0.071,
+          "n": 232,
+          "p95_ms": 0.135,
+          "total_ms": 18.198
+        },
+        "postgres_index_insert": {
+          "median_ms": 5.889,
+          "n": 232,
+          "p95_ms": 17.235,
+          "total_ms": 1671.291
+        },
+        "source": {
+          "median_ms": 0.002,
+          "n": 232,
+          "p95_ms": 0.005,
+          "total_ms": 0.582
+        },
+        "sql_and_coordination_excluding_attributed_index": {
+          "median_ms": 27.148,
+          "n": 321,
+          "p95_ms": 54.818,
+          "total_ms": 9694.962
+        },
+        "total": {
+          "median_ms": 32.904,
+          "n": 321,
+          "p95_ms": 66.101,
+          "total_ms": 11459.441
+        }
+      },
+      "verified_change_invalidations": 0
+    },
+    "b": {
+      "ingestion_loop_elapsed_ms": 11464.071,
+      "mode": "exact",
+      "operations": {
+        "acquisition_mock_fetch": 321,
+        "chunks_compute": 173,
+        "chunks_hit": 148,
+        "chunks_insert": 173,
+        "embedding_compute": 173,
+        "embedding_hit": 148,
+        "embedding_insert": 173,
+        "index_compute": 173,
+        "index_hit": 148,
+        "index_insert": 173,
+        "parse_compute": 173,
+        "parse_hit": 148,
+        "parse_insert": 173,
+        "postgres_index_rows": 872,
+        "source_compute": 173,
+        "source_hit": 148,
+        "source_insert": 173
+      },
+      "server": {
+        "pgvector": "0.8.7",
+        "postgres": "16.16 (Debian 16.16-1.pgdg12+1)"
+      },
+      "simulated_changed_editions": 0,
+      "simulated_changed_occurrences": 0,
+      "storage": {
+        "row_bytes": 3399817,
+        "tables": {
+          "alias": {
+            "bytes": 42377,
+            "rows": 370
+          },
+          "alias_hold": {
+            "bytes": 0,
+            "rows": 0
+          },
+          "artifact": {
+            "bytes": 1103216,
+            "rows": 865
+          },
+          "assessment": {
+            "bytes": 0,
+            "rows": 0
+          },
+          "dependency": {
+            "bytes": 142725,
+            "rows": 865
+          },
+          "edition": {
+            "bytes": 18185,
+            "rows": 173
+          },
+          "execution": {
+            "bytes": 119998,
+            "rows": 865
+          },
+          "head": {
+            "bytes": 56603,
+            "rows": 173
+          },
+          "identity_hold": {
+            "bytes": 0,
+            "rows": 0
+          },
+          "materialization": {
+            "bytes": 137535,
+            "rows": 865
+          },
+          "observation": {
+            "bytes": 306176,
+            "rows": 321
+          },
+          "relation": {
+            "bytes": 0,
+            "rows": 0
+          },
+          "relation_claim": {
+            "bytes": 0,
+            "rows": 0
+          },
+          "run": {
+            "bytes": 1905,
+            "rows": 18
+          },
+          "run_evidence": {
+            "bytes": 255179,
+            "rows": 321
+          },
+          "search_entry": {
+            "bytes": 1131815,
+            "rows": 872
+          },
+          "source_revision": {
+            "bytes": 84103,
+            "rows": 321
+          }
+        }
+      },
+      "timings_ms": {
+        "acquire": {
+          "median_ms": 0.005,
+          "n": 321,
+          "p95_ms": 0.007,
+          "total_ms": 1.66
+        },
+        "chunks": {
+          "median_ms": 0.132,
+          "n": 173,
+          "p95_ms": 0.263,
+          "total_ms": 25.544
+        },
+        "embedding": {
+          "median_ms": 0.159,
+          "n": 173,
+          "p95_ms": 0.331,
+          "total_ms": 30.671
+        },
+        "index": {
+          "median_ms": 0.028,
+          "n": 173,
+          "p95_ms": 0.053,
+          "total_ms": 7.598
+        },
+        "parse": {
+          "median_ms": 0.082,
+          "n": 173,
+          "p95_ms": 0.159,
+          "total_ms": 17.718
+        },
+        "postgres_index_insert": {
+          "median_ms": 3.677,
+          "n": 173,
+          "p95_ms": 9.644,
+          "total_ms": 764.258
+        },
+        "source": {
+          "median_ms": 0.003,
+          "n": 173,
+          "p95_ms": 0.005,
+          "total_ms": 0.575
+        },
+        "sql_and_coordination_excluding_attributed_index": {
+          "median_ms": 29.98,
+          "n": 321,
+          "p95_ms": 60.264,
+          "total_ms": 10583.08
+        },
+        "total": {
+          "median_ms": 33.379,
+          "n": 321,
+          "p95_ms": 66.776,
+          "total_ms": 11431.104
+        }
+      },
+      "verified_change_invalidations": 0
+    },
+    "c": {
+      "ingestion_loop_elapsed_ms": 10907.646,
+      "mode": "identity",
+      "operations": {
+        "acquisition_hit": 148,
+        "acquisition_mock_fetch": 173,
+        "chunks_compute": 173,
+        "chunks_hit": 148,
+        "chunks_insert": 173,
+        "embedding_compute": 173,
+        "embedding_hit": 148,
+        "embedding_insert": 173,
+        "index_compute": 173,
+        "index_hit": 148,
+        "index_insert": 173,
+        "parse_compute": 173,
+        "parse_hit": 148,
+        "parse_insert": 173,
+        "postgres_index_rows": 872,
+        "source_compute": 173,
+        "source_hit": 148,
+        "source_insert": 173
+      },
+      "server": {
+        "pgvector": "0.8.7",
+        "postgres": "16.16 (Debian 16.16-1.pgdg12+1)"
+      },
+      "simulated_changed_editions": 0,
+      "simulated_changed_occurrences": 0,
+      "storage": {
+        "row_bytes": 3399817,
+        "tables": {
+          "alias": {
+            "bytes": 42377,
+            "rows": 370
+          },
+          "alias_hold": {
+            "bytes": 0,
+            "rows": 0
+          },
+          "artifact": {
+            "bytes": 1103216,
+            "rows": 865
+          },
+          "assessment": {
+            "bytes": 0,
+            "rows": 0
+          },
+          "dependency": {
+            "bytes": 142725,
+            "rows": 865
+          },
+          "edition": {
+            "bytes": 18185,
+            "rows": 173
+          },
+          "execution": {
+            "bytes": 119998,
+            "rows": 865
+          },
+          "head": {
+            "bytes": 56603,
+            "rows": 173
+          },
+          "identity_hold": {
+            "bytes": 0,
+            "rows": 0
+          },
+          "materialization": {
+            "bytes": 137535,
+            "rows": 865
+          },
+          "observation": {
+            "bytes": 306176,
+            "rows": 321
+          },
+          "relation": {
+            "bytes": 0,
+            "rows": 0
+          },
+          "relation_claim": {
+            "bytes": 0,
+            "rows": 0
+          },
+          "run": {
+            "bytes": 1905,
+            "rows": 18
+          },
+          "run_evidence": {
+            "bytes": 255179,
+            "rows": 321
+          },
+          "search_entry": {
+            "bytes": 1131815,
+            "rows": 872
+          },
+          "source_revision": {
+            "bytes": 84103,
+            "rows": 321
+          }
+        }
+      },
+      "timings_ms": {
+        "acquire": {
+          "median_ms": 0.004,
+          "n": 173,
+          "p95_ms": 0.007,
+          "total_ms": 0.897
+        },
+        "chunks": {
+          "median_ms": 0.123,
+          "n": 173,
+          "p95_ms": 0.27,
+          "total_ms": 24.541
+        },
+        "embedding": {
+          "median_ms": 0.139,
+          "n": 173,
+          "p95_ms": 0.351,
+          "total_ms": 30.447
+        },
+        "index": {
+          "median_ms": 0.025,
+          "n": 173,
+          "p95_ms": 0.052,
+          "total_ms": 4.865
+        },
+        "parse": {
+          "median_ms": 0.076,
+          "n": 173,
+          "p95_ms": 0.155,
+          "total_ms": 14.64
+        },
+        "postgres_index_insert": {
+          "median_ms": 3.425,
+          "n": 173,
+          "p95_ms": 8.385,
+          "total_ms": 719.384
+        },
+        "source": {
+          "median_ms": 0.003,
+          "n": 173,
+          "p95_ms": 0.006,
+          "total_ms": 0.597
+        },
+        "sql_and_coordination_excluding_attributed_index": {
+          "median_ms": 29.427,
+          "n": 321,
+          "p95_ms": 52.05,
+          "total_ms": 10084.66
+        },
+        "total": {
+          "median_ms": 31.471,
+          "n": 321,
+          "p95_ms": 58.302,
+          "total_ms": 10880.031
+        }
+      },
+      "verified_change_invalidations": 0
+    },
+    "d": {
+      "ingestion_loop_elapsed_ms": 10161.034,
+      "mode": "identity",
+      "operations": {
+        "acquisition_hit": 136,
+        "acquisition_mock_fetch": 185,
+        "chunks_compute": 185,
+        "chunks_hit": 136,
+        "chunks_insert": 185,
+        "embedding_compute": 185,
+        "embedding_hit": 136,
+        "embedding_insert": 185,
+        "index_compute": 185,
+        "index_hit": 136,
+        "index_insert": 185,
+        "parse_compute": 185,
+        "parse_hit": 136,
+        "parse_insert": 185,
+        "postgres_index_rows": 927,
+        "source_compute": 185,
+        "source_hit": 136,
+        "source_insert": 185
+      },
+      "server": {
+        "pgvector": "0.8.7",
+        "postgres": "16.16 (Debian 16.16-1.pgdg12+1)"
+      },
+      "simulated_changed_editions": 12,
+      "simulated_changed_occurrences": 27,
+      "storage": {
+        "row_bytes": 3574173,
+        "tables": {
+          "alias": {
+            "bytes": 42377,
+            "rows": 370
+          },
+          "alias_hold": {
+            "bytes": 0,
+            "rows": 0
+          },
+          "artifact": {
+            "bytes": 1177360,
+            "rows": 925
+          },
+          "assessment": {
+            "bytes": 0,
+            "rows": 0
+          },
+          "dependency": {
+            "bytes": 152625,
+            "rows": 925
+          },
+          "edition": {
+            "bytes": 18185,
+            "rows": 173
+          },
+          "execution": {
+            "bytes": 128420,
+            "rows": 925
+          },
+          "head": {
+            "bytes": 56603,
+            "rows": 173
+          },
+          "identity_hold": {
+            "bytes": 0,
+            "rows": 0
+          },
+          "materialization": {
+            "bytes": 147075,
+            "rows": 925
+          },
+          "observation": {
+            "bytes": 306176,
+            "rows": 321
+          },
+          "relation": {
+            "bytes": 0,
+            "rows": 0
+          },
+          "relation_claim": {
+            "bytes": 0,
+            "rows": 0
+          },
+          "run": {
+            "bytes": 1905,
+            "rows": 18
+          },
+          "run_evidence": {
+            "bytes": 255179,
+            "rows": 321
+          },
+          "search_entry": {
+            "bytes": 1204165,
+            "rows": 927
+          },
+          "source_revision": {
+            "bytes": 84103,
+            "rows": 321
+          }
+        }
+      },
+      "timings_ms": {
+        "acquire": {
+          "median_ms": 0.004,
+          "n": 185,
+          "p95_ms": 0.006,
+          "total_ms": 0.864
+        },
+        "chunks": {
+          "median_ms": 0.109,
+          "n": 185,
+          "p95_ms": 0.224,
+          "total_ms": 23.693
+        },
+        "embedding": {
+          "median_ms": 0.118,
+          "n": 185,
+          "p95_ms": 0.253,
+          "total_ms": 25.77
+        },
+        "index": {
+          "median_ms": 0.023,
+          "n": 185,
+          "p95_ms": 0.051,
+          "total_ms": 4.872
+        },
+        "parse": {
+          "median_ms": 0.069,
+          "n": 185,
+          "p95_ms": 0.126,
+          "total_ms": 14.031
+        },
+        "postgres_index_insert": {
+          "median_ms": 3.24,
+          "n": 185,
+          "p95_ms": 6.273,
+          "total_ms": 757.756
+        },
+        "source": {
+          "median_ms": 0.002,
+          "n": 185,
+          "p95_ms": 0.005,
+          "total_ms": 0.516
+        },
+        "sql_and_coordination_excluding_attributed_index": {
+          "median_ms": 27.972,
+          "n": 321,
+          "p95_ms": 42.711,
+          "total_ms": 9303.948
+        },
+        "total": {
+          "median_ms": 30.663,
+          "n": 321,
+          "p95_ms": 49.032,
+          "total_ms": 10131.45
+        }
+      },
+      "verified_change_invalidations": 12
+    }
+  },
+  "artifact_equivalence": {
+    "changed_d_elements": 27,
+    "occurrences_compared_through_a_b_c": 321,
+    "unchanged_d_matches": 294
+  },
+  "experimental_model": {
+    "acquisition_validation": "synthetic content checksum supplied before expensive acquisition",
+    "assessments": "no real campaign grades assigned",
+    "changed_editions": 12,
+    "expensive_providers": "deterministic mocks"
+  },
+  "real_frozen_campaigns": [
+    {
+      "campaign": "stage2a",
+      "physical_searches": 40,
+      "record_occurrences": 117,
+      "recorded_http_attempts": 62
+    },
+    {
+      "campaign": "stage2b",
+      "physical_searches": 15,
+      "record_occurrences": 50,
+      "recorded_http_attempts": 22
+    },
+    {
+      "campaign": "concept",
+      "physical_searches": 13,
+      "record_occurrences": 57,
+      "recorded_http_attempts": 21
+    },
+    {
+      "campaign": "adaptive",
+      "physical_searches": 22,
+      "record_occurrences": 97,
+      "recorded_http_attempts": 35
+    }
+  ],
+  "real_identity_audit": {
+    "arxiv_journal_doi_claims_excluded": 3,
+    "conflicts": 0,
+    "groups_spanning_native_anchors": 0,
+    "native_anchors": 173,
+    "native_anchors_split_by_resolution": 0,
+    "occurrences": 321,
+    "releases_with_relation_metadata": 29,
+    "resolved": 321,
+    "unresolved": 0
+  }
+}
