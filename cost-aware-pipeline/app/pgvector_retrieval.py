@@ -19,6 +19,7 @@ from .fts_query import build_postgres_fts_query
 from .models import DocumentChunk, ParentDocument, SourceDocument
 from scientific_rag.costing import calculate_cost, estimate_text_tokens
 from scientific_rag.query_quality import concepts_covered
+from scientific_rag.shared_plan import LINEAGE_KEY
 
 
 PARENT_CHUNK_SIZE = 2_500
@@ -153,6 +154,7 @@ class PostgresVectorService:
             document.metadata = {**document.metadata, "reused_from_postgres": True,
                                  "cached_provenance":provenance,
                                  "original_cached_provenance":document.metadata.get("original_cached_provenance") or document.metadata.get("cached_provenance") or provenance}
+            document.metadata.pop(LINEAGE_KEY, None)
             retained.append(document)
             if len(retained) >= limit:
                 break

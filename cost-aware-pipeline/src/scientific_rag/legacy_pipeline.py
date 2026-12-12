@@ -39,6 +39,8 @@ from .execution_budget import require_budget, run_with_budget, ResearchDeadlineE
 from .evidence_adequacy import assess_adequacy
 from .query_quality import QueryAnchors, build_arxiv_query, build_pubmed_query, concepts_covered, extract_anchors, query_is_valid, topical_documents
 from .pipeline_config import PipelineConfig
+from .shared_plan import PlanAction, PlanTrace, project_scientific_plan
+from app.pgvector_retrieval import source_fingerprint
 from app.untrusted_content import UNTRUSTED_DATA_RULE, has_instruction_like_content, render_untrusted
 from app.weak_model_synthesis import (
     RemovedField,
@@ -1672,7 +1674,8 @@ ANSWER LINES:
             "assessments": [item.model_dump() for item in assessments],
         }
 
-    async def run_research(self, query: str, retr: str = "context", *, anchors: QueryAnchors | None = None) -> Dict[str, Any]: #[edit]
+    async def run_research(self, query: str, retr: str = "context", *, anchors: QueryAnchors | None = None,
+                           plan_trace: PlanTrace | None = None) -> Dict[str, Any]:
         self.last_quote_recovery_audit = None
         self.last_semantic_verification_audit = None
         """
@@ -1683,19 +1686,40 @@ ANSWER LINES:
         start_time = time.time()
 
         # 1. Plan for retrieval (if not already planned by Orchestrator)
-        sub_questions = await self.decompose_query_async(query)
+        retrieval_actions = ()
+        if plan_trace is None:
+            sub_questions = await self.decompose_query_async(query)
+        else:
+            retrieval_actions = plan_trace.plan.for_kind("retrieval")
+            if (plan_trace.plan.original_intent != query
+                    or not 1 <= len(retrieval_actions) <= self.max_synthesis_subquestions
+                    or any(action.limit != self.retrieval_documents for action in retrieval_actions)):
+                raise ValueError("Shared plan retrieval is outside the current run scope")
+            sub_questions = [action.query for action in retrieval_actions]
 
         # 2. Parallel Retrieval from Vector Store
         await self._progress("Searching the evidence database", "embedding")
         print(f"DEBUG: ⚡ Running {len(sub_questions)} retrievals in parallel...")
         results = await asyncio.gather(*[self._get_docs_async(q) for q in sub_questions])
 
+        if plan_trace is not None:
+            for index, (action, retrieved) in enumerate(zip(retrieval_actions, results, strict=True)):
+                plan_trace.outcomes[action.id] = "retrieved" if retrieved else "no_candidates"
+                results[index] = [plan_trace.bind(document, action.id) for document in retrieved]
+
         # 3. Deduplicate Documents
         unique_docs = {}
         for docs in results:
             for d in docs:
-                doc_id = hashlib.md5(f"{d.metadata.get('source', '')}{d.page_content}".encode()).hexdigest()
-                unique_docs[doc_id] = d
+                source = d.metadata.get("source", "")
+                if plan_trace is None:
+                    passage_key = hashlib.md5(f"{source}{d.page_content}".encode()).hexdigest()
+                else:
+                    passage_key = (source, source_fingerprint(d), d.page_content)
+                    previous = unique_docs.get(passage_key)
+                    if previous is not None:
+                        d = plan_trace.bind(d, *plan_trace.action_ids(previous))
+                unique_docs[passage_key] = d
 
         combined_docs = list(unique_docs.values())[:self.max_context_documents]
 
@@ -1996,6 +2020,7 @@ class Orchestrator:
         self.max_plan_steps = max_plan_steps
         self.papers_per_source = papers_per_source
         self.progress_callback = progress_callback
+        self.plan_trace: PlanTrace | None = None
 
         self.parser = JsonOutputParser(pydantic_object=QueryPlan)
         self.review_parser = JsonOutputParser(pydantic_object=GatekeeperReview)
@@ -2155,13 +2180,13 @@ class Orchestrator:
 
         return QueryPlan(plan=filtered_sub_queries, entities=plan.entities), evaluations #[edit]
 
-    async def ask_db(self, plan: QueryPlan, original_query: str):
+    async def ask_db(self, plan: QueryPlan, original_query: str, *, reuse_action: PlanAction | None = None):
         """Reuse only hybrid-ranked evidence that still contains every topic anchor."""
         anchors = extract_anchors(original_query, " ".join(step.query for step in plan.plan), entity_hints=getattr(plan, "entities", ()))
         documents = await self.vs.find_reusable_evidence(
-            original_query,
+            reuse_action.query if reuse_action is not None else original_query,
             anchors.required,
-            limit=max(self.papers_per_source * 2, 4),
+            limit=reuse_action.limit if reuse_action is not None else max(self.papers_per_source * 2, 4),
         )
         sufficient = self._source_sufficiency(documents, anchors, original_query)
         return documents, {
@@ -2262,7 +2287,7 @@ class Orchestrator:
         return "no_candidates"
 
     async def run_mining_operation(self, plan: QueryPlan, limit=None, anchor_query: str | None = None,
-                                   allow_source_cache: bool = True):
+                                   allow_source_cache: bool = True, *, plan_trace: PlanTrace | None = None):
         """Executes source mining concurrently while isolating individual source failures.""" #[edit]
         await self._progress("Collecting relevant academic sources")
         all_mined_docs = []
@@ -2273,7 +2298,7 @@ class Orchestrator:
         self.last_pubmed_inspector = pubmed_inspector
         self.last_arxiv_inspector = arxiv_inspector
         limit = limit or self.papers_per_source
-        for step in plan.plan:
+        for step_index, step in enumerate(plan.plan):
             if step.source_type == "internal_knowledge": #[new]
                 logger.debug("research_pipeline_step")
                 continue #[new]
@@ -2287,18 +2312,24 @@ class Orchestrator:
             pending = []
             pubmed_traces = {}
             arxiv_traces = {}
+            actions = {}
             for index, source in enumerate(sources):
+                action = plan_trace.discovery_action(step_index, source) if plan_trace is not None else None
+                actions[index] = action
+                query = action.query if action is not None else step.query
+                action_limit = action.limit if action is not None else limit
+                source_cache = action.source_cache if action is not None else allow_source_cache
                 if source == "pubmed":
                     trace = {"subquery": step.query}
                     pubmed_traces[index] = trace
-                    pending.append(MinerService.mine(step.query, source=source, limit=limit, anchor_query=anchor_query,
-                                                     diagnostics=trace, allow_source_cache=allow_source_cache,
+                    pending.append(MinerService.mine(query, source=source, limit=action_limit, anchor_query=anchor_query,
+                                                     diagnostics=trace, allow_source_cache=source_cache,
                                                      **({"entity_hints":plan.entities} if plan.entities else {})))
                 elif source == "arxiv":
                     trace = {"subquery": step.query, "anchor_query": anchor_query}
                     arxiv_traces[index] = trace
-                    pending.append(MinerService.mine(step.query, source=source, limit=limit, anchor_query=anchor_query,
-                                                     diagnostics=trace, allow_source_cache=allow_source_cache,
+                    pending.append(MinerService.mine(query, source=source, limit=action_limit, anchor_query=anchor_query,
+                                                     diagnostics=trace, allow_source_cache=source_cache,
                                                      **({"entity_hints":plan.entities} if plan.entities else {})))
                 else:
                     pending.append(MinerService.mine(step.query, source=source, limit=limit))
@@ -2308,16 +2339,21 @@ class Orchestrator:
                 return_exceptions=True,
             )
             for index, (source, result) in enumerate(zip(sources, mined)):
+                action = actions[index]
                 if index in pubmed_traces:
                     pubmed_inspector.append(pubmed_traces[index])
                 if index in arxiv_traces:
                     arxiv_inspector.append(arxiv_traces[index])
                 if isinstance(result, (ResearchDeadlineExceeded, asyncio.CancelledError)):
+                    if action is not None:
+                        plan_trace.outcomes[action.id] = "interrupted"
                     raise result
                 if isinstance(result, Exception):
                     error_detail = str(result) or f"{source} mining exceeded {source_timeout:g} seconds"
                     print(f"Error mining {source}: {error_detail}")
                     outcome = "source_deadline_expired" if isinstance(result, TimeoutError) else "external_source_unavailable"
+                    if action is not None:
+                        plan_trace.outcomes[action.id] = outcome
                     source_diagnostics[source]["attempt_outcomes"].append(outcome)
                     source_diagnostics[source]["outcome"] = outcome
                     source_diagnostics[source]["errors"].append(error_detail)
@@ -2348,6 +2384,9 @@ class Orchestrator:
                     if (attempt.get("search_cache") or {}).get("status") == "hit"
                 )
                 source_diagnostics[source]["collected"] += len(result)
+                if action is not None:
+                    plan_trace.observe_discovery(action, "accepted_sources" if result else outcome, trace)
+                    result = [plan_trace.bind(document, action.id) for document in result]
                 all_mined_docs.extend(result)
 
         for details in source_diagnostics.values():
@@ -2370,14 +2409,16 @@ class Orchestrator:
         await self.vs.add_documents(documents)
         self.vs.restrict_final_retrieval_to_current_run()
 
-    async def synthesize_final_report(self, original_query: str, *, anchors: QueryAnchors | None = None):
+    async def synthesize_final_report(self, original_query: str, *, anchors: QueryAnchors | None = None,
+                                      plan_trace: PlanTrace | None = None):
         await self._progress("Preparing your answer from the evidence", "expert")
         print("DEBUG: Handing off to Research Agent for final synthesis...")
         # Research Agent uses both Vector Store and Internal LLM Knowledge
-        return await self.ra.run_research(original_query, anchors=anchors)
+        options = {"plan_trace": plan_trace} if plan_trace is not None else {}
+        return await self.ra.run_research(original_query, anchors=anchors, **options)
 
     async def execute_full_study(self, original_query: str, clear_db: bool = False, generate_evaluation_dataset: bool = False,
-                                 cache_mode: str = "use_cached_answer"):
+                                 cache_mode: str = "use_cached_answer", *, shared_plan: bool = False):
         """Main Orchestration Pipeline."""
         print(f"\n--- [ORCHESTRATOR] STARTING HYBRID STUDY ---")
 
@@ -2385,13 +2426,29 @@ class Orchestrator:
             await self.clear_knowledge_base()
 
         # 1. Plan
+        self.plan_trace = None
         raw_plan = await self.generate_plan(original_query)
+        proposal_slots = {id(step): index for index, step in enumerate(raw_plan.plan, 1)} if shared_plan else {}
+        if shared_plan and len(proposal_slots) != len(raw_plan.plan):
+            raise ValueError("Duplicate scientific plan proposal")
 
         # 2. Filter
         refined_plan, evals = await self.filter_plan(original_query, raw_plan)
         refined_plan = self.enforce_source_policy(refined_plan, anchor_query=original_query)
+        anchors = extract_anchors(
+            original_query, " ".join(step.query for step in refined_plan.plan),
+            entity_hints=getattr(refined_plan, "entities", ()),
+        )
+        if shared_plan:
+            self.plan_trace = PlanTrace(project_scientific_plan(
+                original_query, refined_plan, proposal_slots, max_steps=self.max_plan_steps,
+                papers_per_source=self.papers_per_source, retrieval_limit=self.ra.retrieval_documents,
+                max_retrievals=self.ra.max_synthesis_subquestions, refresh_sources=cache_mode == "refresh_sources",
+                anchors=anchors,
+            ))
+        trace = self.plan_trace
+        trace_options = {"plan_trace": trace} if trace is not None else {}
 
-        anchors = extract_anchors(original_query, " ".join(step.query for step in refined_plan.plan), entity_hints=getattr(refined_plan, "entities", ()))
         reused_docs: List[Document] = []
         if cache_mode == "refresh_sources":
             cache_diagnostics = {
@@ -2402,19 +2459,29 @@ class Orchestrator:
             }
         else:
             await self._progress("Checking PostgreSQL for reusable evidence")
-            reused_docs, cache_diagnostics = await self.ask_db(refined_plan, original_query)
+            if trace is None:
+                reused_docs, cache_diagnostics = await self.ask_db(refined_plan, original_query)
+            else:
+                reuse, = trace.plan.for_kind("reuse")
+                reused_docs, cache_diagnostics = await self.ask_db(refined_plan, original_query, reuse_action=reuse)
+                trace.outcomes[reuse.id] = "reused" if reused_docs else "no_candidates"
+                reused_docs = [trace.bind(document, reuse.id) for document in reused_docs]
 
         # Final synthesis is always run-scoped. Reused parents are copied into
         # this run before retrieval rather than exposing the whole database.
         self.vs.restrict_final_retrieval_to_current_run()
 
         cached_preflight = self._source_sufficiency(reused_docs, anchors, original_query)
-        should_mine = cache_mode == "refresh_sources" or not cached_preflight.get("cache_eligible", cached_preflight["sufficient"])
+        should_mine = (
+            trace is not None or cache_mode == "refresh_sources"
+            or not cached_preflight.get("cache_eligible", cached_preflight["sufficient"])
+        )
         if should_mine:
             mined_docs, _, source_diagnostics, pubmed_inspector, arxiv_inspector = await self.run_mining_operation(
                 refined_plan,
                 anchor_query=original_query,
                 allow_source_cache=cache_mode != "refresh_sources",
+                **trace_options,
             )
         else:
             mined_docs, source_diagnostics, pubmed_inspector, arxiv_inspector = [], {}, [], []
@@ -2482,11 +2549,21 @@ class Orchestrator:
 
         # 5. Index & Synthesize
         if doc_count > 0:
+            if trace is not None:
+                # The index already keeps the first exact segment per source. Merge
+                # observations before that deduplication can discard their actions.
+                segments = {}
+                for document in docs:
+                    key = (source_fingerprint(document), document.page_content)
+                    previous = segments.get(key)
+                    segments[key] = (document if previous is None
+                                     else trace.bind(previous, *trace.action_ids(document)))
+                docs = list(segments.values())
             await self.populate_knowledge_base(docs)
 
         # Final synthesis handles both the mined docs and internal explanations
         try:
-            final_report = await self.synthesize_final_report(original_query, anchors=anchors)
+            final_report = await self.synthesize_final_report(original_query, anchors=anchors, **trace_options)
         except NoRunScopedEvidence:
             source_sufficiency = {
                 **source_sufficiency,

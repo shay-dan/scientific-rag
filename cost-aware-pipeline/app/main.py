@@ -31,7 +31,7 @@ from .db import close_database, get_session, verify_database_schema
 from .logging_config import configure_logging
 from .models import AuditEvent, EvaluationCase, EvaluationDataset, EvaluationResult, EvaluationRun, ResearchEvidence, ResearchFeedback, ResearchRun, SourceDocument
 from .schemas import EvidenceJobRequest, EvaluationDatasetInput, EvaluationRunInput, HealthResponse, ResearchCacheMode, ResearchMode, ResearchRequest, ResearchResponse
-from .services import ResearchService, effective_pipeline_version, to_response
+from .services import ResearchService, effective_pipeline_version, execution_intent_filter, to_response, uses_shared_plan
 from .cost_policy import budget_for
 from .cost_control import CostBudgetExceeded
 from .evaluation import METRIC_NAMES, summarize_context_precision_views, summarize_scores
@@ -1015,6 +1015,7 @@ async def queue_evidence_job(request: Request, payload: EvidenceJobRequest, sess
         settings.claim_recovery_mode,
         generation_prompt_version=settings.generation_prompt_version,
         quote_recovery_mode=getattr(settings, "quote_recovery_mode", "off"),
+        shared_plan=uses_shared_plan(settings, payload.mode),
     )
     # The lock and the reuse lookup share one identity: caller (sharing scope),
     # research mode, effective pipeline version, and normalized question. The
@@ -1026,6 +1027,7 @@ async def queue_evidence_job(request: Request, payload: EvidenceJobRequest, sess
             ResearchRun.requested_by == principal.name,
             ResearchRun.model_metadata["mode"].as_string() == payload.mode.value,
             ResearchRun.model_metadata["retrieval_version"].as_string() == version,
+            execution_intent_filter(version),
             ResearchRun.status.in_(["queued", "running", "completed"]),
         ).order_by(ResearchRun.created_at.desc()).limit(1)
     )).scalar_one_or_none()

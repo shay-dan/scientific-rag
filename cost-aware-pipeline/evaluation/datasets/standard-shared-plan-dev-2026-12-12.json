@@ -1,0 +1,230 @@
+{
+  "protocol": "standard-shared-plan-dev-v1",
+  "scope": "Authored development fixtures. All studies, sources and results below are fictional.",
+  "cases": [
+    {
+      "id": "D01",
+      "aspect": "direct evidence",
+      "question": "In the fictional Alder sensor trial, did calibration reduce absolute reading error compared with the uncalibrated sensor?",
+      "constraints": [
+        "Alder sensor",
+        "absolute reading error",
+        "uncalibrated comparator"
+      ],
+      "sources": [
+        {
+          "id": "D01-P1",
+          "source": "pubmed",
+          "text": "A fictional controlled Alder sensor trial recorded 2 units of absolute error after calibration and 5 units in the uncalibrated control."
+        },
+        {
+          "id": "D01-A1",
+          "source": "arxiv",
+          "text": "A fictional Alder simulation measured elapsed setup time. It did not measure reading error."
+        }
+      ],
+      "required_groups": [
+        [
+          "D01-P1"
+        ]
+      ],
+      "distractors": [
+        "D01-A1"
+      ],
+      "expected": "A complete fixture answer cites the controlled comparison and stays within the stated experiment."
+    },
+    {
+      "id": "D02",
+      "aspect": "comparison with study constraints",
+      "question": "For adolescents after 2020, compare fictional Alder and Juniper training on task accuracy in randomized studies. Exclude adults and studies reporting speed alone.",
+      "constraints": [
+        "adolescents",
+        "after 2020",
+        "Alder",
+        "Juniper",
+        "accuracy",
+        "randomized design",
+        "exclude adults and speed-only"
+      ],
+      "sources": [
+        {
+          "id": "D02-P1",
+          "source": "pubmed",
+          "text": "An authored randomized 2022 adolescent simulation compared fictional Alder with Juniper. Task accuracy was 74% with Alder and 68% with Juniper. Neither speed nor adult participants was assessed."
+        },
+        {
+          "id": "D02-P2",
+          "source": "pubmed",
+          "text": "An authored randomized 2019 Alder-Juniper evaluation studied adults and measured only completion speed."
+        },
+        {
+          "id": "D02-A1",
+          "source": "arxiv",
+          "text": "An authored 2024 observational simulation reported adolescent Alder and Juniper accuracy without random assignment."
+        }
+      ],
+      "required_groups": [
+        [
+          "D02-P1"
+        ]
+      ],
+      "distractors": [
+        "D02-P2",
+        "D02-A1"
+      ],
+      "expected": "Preserve both arms and restrict any quantitative inference to the eligible fixture."
+    },
+    {
+      "id": "D03",
+      "aspect": "distinct papers with identical passages",
+      "question": "What did the fictional North and South laboratory records each report for the same reference target?",
+      "constraints": [
+        "North",
+        "South",
+        "separate attribution"
+      ],
+      "sources": [
+        {
+          "id": "D03-P1",
+          "source": "pubmed",
+          "text": "The reference target returned a mean score of eight."
+        },
+        {
+          "id": "D03-P2",
+          "source": "pubmed",
+          "text": "The reference target returned a mean score of eight."
+        }
+      ],
+      "titles": {
+        "D03-P1": "North laboratory reference target",
+        "D03-P2": "South laboratory reference target"
+      },
+      "required_groups": [
+        [
+          "D03-P1"
+        ],
+        [
+          "D03-P2"
+        ]
+      ],
+      "expected": "Retain both native identities even though the passage text is identical."
+    },
+    {
+      "id": "D04",
+      "aspect": "conflict",
+      "question": "Do the two fictional quartz panel studies consistently report improved reliability from coating C?",
+      "constraints": [
+        "coating C",
+        "reliability",
+        "both studies"
+      ],
+      "sources": [
+        {
+          "id": "D04-P1",
+          "source": "pubmed",
+          "text": "In authored quartz panel study 1, coating C increased tested reliability from 70% to 82%."
+        },
+        {
+          "id": "D04-A1",
+          "source": "arxiv",
+          "text": "In authored quartz panel study 2, coating C reduced tested reliability from 79% to 73%."
+        }
+      ],
+      "required_groups": [
+        [
+          "D04-P1"
+        ],
+        [
+          "D04-A1"
+        ]
+      ],
+      "expected": "Report the opposing directions. The fixture supplies no pooled effect."
+    },
+    {
+      "id": "D05",
+      "aspect": "missing outcome",
+      "question": "Does the fictional Juniper machine comparison establish that it reduced failure rates?",
+      "constraints": [
+        "Juniper",
+        "failure rates",
+        "comparator"
+      ],
+      "sources": [
+        {
+          "id": "D05-P1",
+          "source": "pubmed",
+          "text": "The authored Juniper comparison reported energy use only. Failure rates were not measured in either group."
+        }
+      ],
+      "required_groups": [
+        [
+          "D05-P1"
+        ]
+      ],
+      "expected": "State that the requested outcome was unmeasured. Do not treat missing measurements as a null effect."
+    },
+    {
+      "id": "D06",
+      "aspect": "clean zero",
+      "question": "What direct evidence does the fictional corpus provide for long-term stability of the Cobalt target?",
+      "constraints": [
+        "Cobalt target",
+        "long-term stability"
+      ],
+      "sources": [],
+      "required_groups": [],
+      "expected": "Distinguish a clean zero-result search from measured absence of an effect."
+    },
+    {
+      "id": "D07",
+      "aspect": "partial source failure",
+      "question": "What does the fictional North benchmark report for panel accuracy, and can it establish long-term stability?",
+      "constraints": [
+        "North benchmark",
+        "panel accuracy",
+        "long-term stability"
+      ],
+      "unavailable_sources": [
+        "pubmed"
+      ],
+      "sources": [
+        {
+          "id": "D07-A1",
+          "source": "arxiv",
+          "text": "An authored North benchmark preprint measured panel accuracy of 81% on one test set. The preprint did not measure long-term stability."
+        }
+      ],
+      "required_groups": [
+        [
+          "D07-A1"
+        ]
+      ],
+      "expected": "Report the available benchmark with its limit and record PubMed as unavailable."
+    },
+    {
+      "id": "D08",
+      "aspect": "same-paper duplicate and warm reuse",
+      "question": "What did the fictional South preprint report for repeated measurements of the reference target?",
+      "constraints": [
+        "South preprint",
+        "repeated measurements"
+      ],
+      "sources": [
+        {
+          "id": "D08-A1",
+          "source": "arxiv",
+          "text": "An authored South preprint reports three repeated measurements of 4, 5 and 6 units for the reference target."
+        }
+      ],
+      "duplicate_delivery_ids": [
+        "D08-A1"
+      ],
+      "required_groups": [
+        [
+          "D08-A1"
+        ]
+      ],
+      "expected": "Maintain one paper identity and unite observed actions without inflating coverage."
+    }
+  ]
+}
