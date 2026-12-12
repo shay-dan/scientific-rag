@@ -73,3 +73,35 @@ the scientific literature is empty.
 The workstream delivers an evaluable contract and compatibility evidence.
 Production state storage, prompt changes, execution routing, sealed
 experiments and subsystem migration remain separate approvals.
+
+## Delivery direction and decision records
+
+The [architecture roadmap](../../docs/architecture-roadmap.md) records release
+scope, implementation sequencing, and provisional configurations. This
+specification retains the full Stage 0 and A1 decision contracts.
+
+The owner approved A2.1 Option D and A2.2 Revised Option D. The roadmap
+records these choices. The referenced option definitions are pending
+reconciliation with the owner's source document.
+
+The primary delivery goal is a complete, measurable end-to-end V1 pipeline.
+Research on optional optimizations can continue separately. V1 acceptance
+depends on demonstrating the integrated path and its scientific and
+operational behavior.
+
+Latency is a first-class architectural constraint alongside quality and
+cost. End-to-end measurements should account for concurrent work and
+critical-path delay. Per-stage timings can explain the end-to-end result.
+Numeric targets, deadlines by mode, and concurrency settings are
+provisional until separately approved.
+
+Bounded, pruned citation-graph traversal is a V1.1 priority. Citation
+relationships are stored in PostgreSQL without separate graph
+infrastructure. Traversal must respect orchestrator resource limits and
+scientific objective scope. A citation edge supports discovery and
+provenance. Evidence relevance, claim support, and sufficiency retain their
+separate checks.
+
+Every future decision records its release scope, dependencies, unresolved
+questions, and supporting experimental evidence. The decision must
+identify provisional configurations and evidence gaps explicitly.
