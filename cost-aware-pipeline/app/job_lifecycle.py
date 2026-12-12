@@ -200,10 +200,11 @@ class LeaseKeeper:
             attempt_started = time.monotonic()
             timeout = max(min(self.heartbeat_seconds, self.valid_until - attempt_started), 0.001)
             try:
-                renewed = await asyncio.wait_for(
-                    renew_lease(self.session_factory, self.run_id, self.attempt, self.lease_seconds),
-                    timeout=timeout,
-                )
+                # Directly await renewal so a simultaneous result cannot swallow cancellation.
+                async with asyncio.timeout(timeout):
+                    renewed = await renew_lease(
+                        self.session_factory, self.run_id, self.attempt, self.lease_seconds
+                    )
             except asyncio.CancelledError:
                 raise
             except Exception:

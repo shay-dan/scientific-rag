@@ -118,6 +118,36 @@ class SettleCostTests(unittest.IsolatedAsyncioTestCase):
 
 
 class LeaseKeeperTests(unittest.IsolatedAsyncioTestCase):
+    async def test_cancellation_propagates_when_renewal_completes(self) -> None:
+        renewal_restarted = asyncio.Event()
+        renewal_attempts = 0
+        lease = LeaseKeeper(None, uuid4(), 1, lease_seconds=1, heartbeat_seconds=0.01)
+
+        async def renew(*_args) -> bool:
+            nonlocal renewal_attempts
+            renewal_attempts += 1
+            if renewal_attempts == 1:
+                # Deliver cancellation before the completed renewal wakes its waiter.
+                asyncio.get_running_loop().call_soon(lease._task.cancel)
+                return True
+            renewal_restarted.set()
+            await asyncio.Future()
+
+        with patch("app.job_lifecycle.renew_lease", side_effect=renew):
+            await lease.__aenter__()
+            restarted = asyncio.create_task(renewal_restarted.wait())
+            try:
+                done, _ = await asyncio.wait(
+                    (lease._task, restarted), return_when=asyncio.FIRST_COMPLETED, timeout=2
+                )
+                self.assertFalse(renewal_restarted.is_set(), "renewal continued after cancellation")
+                self.assertIn(lease._task, done, "lease heartbeat did not stop")
+                self.assertTrue(lease._task.cancelled())
+            finally:
+                restarted.cancel()
+                await asyncio.gather(restarted, return_exceptions=True)
+                await asyncio.wait_for(lease.__aexit__(None, None, None), 2)
+
     async def test_lost_lease_cancels_owner_task(self) -> None:
         async def owner():
             async with LeaseKeeper(None, uuid4(), 1, lease_seconds=1, heartbeat_seconds=0.01) as lease:
