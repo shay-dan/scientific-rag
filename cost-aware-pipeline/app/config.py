@@ -42,6 +42,7 @@ class Settings(BaseSettings):
     ragas_judge_model: str = "gemini-2.5-flash"
     embedding_dimensions: int = 768
     enable_deep_research: bool = False
+    shared_plan_standard_enabled: bool = False
     allow_evaluation_dataset: bool = False
     app_api_keys: str = ""
     health_coach_api_key: str = ""

@@ -3,17 +3,19 @@
 from __future__ import annotations
 
 import asyncio
+from dataclasses import asdict
 from datetime import datetime, timezone
 import logging
 import re
 from uuid import UUID, uuid4
 
-from sqlalchemy import func, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from arq.connections import ArqRedis
 
 from scientific_rag.execution_budget import ExecutionBudget, use_budget, ResearchDeadlineExceeded
 from scientific_rag import legacy_pipeline
+from scientific_rag.shared_plan import SHARED_PLAN_CACHE_NAMESPACE, SHARED_PLAN_VARIANT
 from scientific_rag.llm_gateway import begin_trace, end_trace, primary_route_label, summarize_trace
 
 from .config import Settings
@@ -59,10 +61,19 @@ def _responses_for_evidence_documents(evidence_documents: list) -> list[SourceRe
 # under the pre-R3 security contract and must not be reused as cache hits.
 PIPELINE_VERSION = "postgres-hybrid-rrf-mmr-parent-child-structured-v15-stage20h-v3"
 ENQUEUE_TIMEOUT_SECONDS = 10
+QUEUE_EXECUTION_CONTRACT = "queued-research-v1"
+QUEUE_INTENT_METADATA = {
+    "claim_audit_mode", "claim_recovery_mode", "generation_prompt_version", "quote_recovery_mode",
+    "research_execution_contract", "research_execution_variant", "scientific_plan",
+}
 
 
 class ResearchFencedOut(RuntimeError):
     """This execution no longer owns the run (cancelled or recovered); its results are discarded."""
+
+
+def uses_shared_plan(settings: Settings, mode: ResearchMode) -> bool:
+    return mode is ResearchMode.standard and getattr(settings, "shared_plan_standard_enabled", False)
 
 
 def effective_pipeline_version(
@@ -71,6 +82,7 @@ def effective_pipeline_version(
     *,
     generation_prompt_version: str = "v15",
     quote_recovery_mode: str = "off",
+    shared_plan: bool = False,
 ) -> str:
     """Separate cache identities per verification mode; historical records keep their stored version."""
     if semantic_verification_mode == "off":
@@ -93,7 +105,20 @@ def effective_pipeline_version(
     validate_quote_recovery_mode(quote_recovery_mode, semantic_verification_mode)
     if quote_recovery_mode != "off":
         version = f"{version}-quote-recovery-{quote_recovery_mode}-v1"
-    return version
+    return f"{version}-{SHARED_PLAN_CACHE_NAMESPACE}" if shared_plan else version
+
+
+def execution_intent_filter(version: str):
+    """Exclude rows whose queue intent conflicts with their cache namespace."""
+    metadata = ResearchRun.model_metadata
+    variant = metadata["research_execution_variant"].as_string()
+    contract = metadata["research_execution_contract"].as_string()
+    if version.endswith(f"-{SHARED_PLAN_CACHE_NAMESPACE}"):
+        return and_(contract == QUEUE_EXECUTION_CONTRACT, variant == SHARED_PLAN_VARIANT)
+    return or_(
+        and_(contract.is_(None), or_(variant.is_(None), variant == "legacy")),
+        and_(contract == QUEUE_EXECUTION_CONTRACT, variant == "legacy"),
+    )
 
 
 def _timeline_phase(stage: str, role: str | None) -> str:
@@ -222,7 +247,8 @@ class ResearchService:
     async def _find_cached(self, session: AsyncSession, question: str, actor: str, mode: ResearchMode,
                            semantic_verification_mode: str | None = None,
                            claim_recovery_mode: str | None = None,
-                           generation_prompt_version: str | None = None) -> ResearchRun | None:
+                           generation_prompt_version: str | None = None, *,
+                           version: str | None = None) -> ResearchRun | None:
         verification_mode = semantic_verification_mode or getattr(
             getattr(self, "settings", None), "semantic_claim_verification_mode", "off"
         )
@@ -232,7 +258,7 @@ class ResearchService:
         prompt_version = generation_prompt_version or getattr(
             getattr(self, "settings", None), "generation_prompt_version", "v15"
         )
-        version = effective_pipeline_version(
+        version = version or effective_pipeline_version(
             verification_mode, recovery_mode, generation_prompt_version=prompt_version,
             quote_recovery_mode=getattr(getattr(self, "settings", None), "quote_recovery_mode", "off"),
         )
@@ -245,6 +271,7 @@ class ResearchService:
                     ResearchRun.requested_by == actor,
                     ResearchRun.model_metadata["mode"].as_string() == mode.value,
                     ResearchRun.model_metadata["retrieval_version"].as_string() == version,
+                    execution_intent_filter(version),
                 )
                 .order_by(ResearchRun.completed_at.desc())
                 .limit(1)
@@ -262,6 +289,7 @@ class ResearchService:
                     ResearchRun.requested_by == actor,
                     ResearchRun.model_metadata["mode"].as_string() == mode.value,
                     ResearchRun.model_metadata["retrieval_version"].as_string() == version,
+                    execution_intent_filter(version),
                 )
                 .order_by(ResearchRun.created_at.desc())
                 .limit(1)
@@ -326,15 +354,18 @@ class ResearchService:
         prompt_version = getattr(
             getattr(self, "settings", None), "generation_prompt_version", "v15"
         )
+        shared_plan = uses_shared_plan(self.settings, mode)
         version = effective_pipeline_version(
             semantic_mode, recovery_mode, generation_prompt_version=prompt_version,
             quote_recovery_mode=getattr(getattr(self, "settings", None), "quote_recovery_mode", "off"),
+            shared_plan=shared_plan,
         )
         # Serialize identical submissions (same caller, mode, pipeline version, question).
         await acquire_identity_lock(session, actor, mode.value, version, question)
         cached = await self._find_cached(
             session, question, actor, mode, semantic_mode, recovery_mode,
             generation_prompt_version=prompt_version,
+            **({"version": version} if shared_plan else {}),
         )
         if cached is not None and cache_mode is ResearchCacheMode.use_cached_answer:
             logger.info("research_cache_hit run_id=%s mode=%s", cached.id, mode.value)
@@ -357,7 +388,11 @@ class ResearchService:
         metadata["retrieval_version"] = version
         run_id = uuid4()
         metadata["queue_job_id"] = str(run_id)
-        metadata.update(extra_metadata or {})
+        metadata["research_execution_contract"] = QUEUE_EXECUTION_CONTRACT
+        metadata["research_execution_variant"] = SHARED_PLAN_VARIANT if shared_plan else "legacy"
+        for key, value in (extra_metadata or {}).items():
+            if key not in QUEUE_INTENT_METADATA:
+                metadata.setdefault(key, value)
         record = ResearchRun(id=run_id, question=question, requested_by=actor, status="queued", model_metadata=metadata)
         session.add(record)
         await session.flush()
@@ -441,12 +476,6 @@ class ResearchService:
             stored_prompt_version = str(
                 (record.model_metadata or {}).get("generation_prompt_version")
                 or "v15"
-            )
-            effective_pipeline_version(
-                stored_semantic_mode,
-                stored_recovery_mode,
-                generation_prompt_version=stored_prompt_version,
-                quote_recovery_mode=str((record.model_metadata or {}).get("quote_recovery_mode") or "off"),
             )
             lease = LeaseKeeper(
                 session_factory, run_id, attempt,
@@ -604,11 +633,12 @@ class ResearchService:
             or "v15"
         )
         # Historic queued/direct records without the mode remain off, independently of worker settings.
-        quote_mode = str((record.model_metadata or {}).get("quote_recovery_mode") or "off")
-        version = effective_pipeline_version(
-            semantic_mode, recovery_mode, generation_prompt_version=prompt_version,
-            quote_recovery_mode=quote_mode,
-        )
+        stored = record.model_metadata or {}
+        quote_mode = str(stored.get("quote_recovery_mode") or "off")
+        variant = stored.get("research_execution_variant", "legacy")
+        shared_plan = variant == SHARED_PLAN_VARIANT
+        stored_version = stored.get("retrieval_version")
+        contract = stored.get("research_execution_contract")
         trace_token = begin_trace(self.redis)
         trace_closed = False
         orchestrator = None
@@ -620,6 +650,23 @@ class ResearchService:
         fence = getattr(record, "attempt", None)
         logger.info("research_started run_id=%s mode=%s question_length=%s", record.id, mode.value, len(question))
         try:
+            if variant not in ("legacy", SHARED_PLAN_VARIANT):
+                raise ValueError("Unsupported research execution variant")
+            version = effective_pipeline_version(
+                semantic_mode, recovery_mode, generation_prompt_version=prompt_version,
+                quote_recovery_mode=quote_mode, shared_plan=shared_plan,
+            )
+            shared_namespace = isinstance(stored_version, str) and "-shared-plan-" in stored_version
+            if shared_plan != shared_namespace or (shared_plan and contract != QUEUE_EXECUTION_CONTRACT):
+                raise ValueError("Research job variant does not match its stored execution namespace")
+            if contract is not None and (
+                contract != QUEUE_EXECUTION_CONTRACT or "research_execution_variant" not in stored
+                or stored_version != version or stored.get("mode") != mode.value
+                or stored.get("cache_mode") != cache_mode.value or record.question != question
+            ):
+                raise ValueError("Research job does not match its stored execution intent")
+            if shared_plan and mode is not ResearchMode.standard:
+                raise ValueError("Shared plan is restricted to Standard research jobs")
             async with self._lock:
                 self.settings.validate_research_configuration()
                 legacy_pipeline.config.validate()
@@ -660,7 +707,10 @@ class ResearchService:
                     execution_budget = ExecutionBudget(timeout_seconds)
                     with use_budget(execution_budget):
                         pipeline_result = await asyncio.wait_for(
-                            orchestrator.execute_full_study(question, clear_db=False, generate_evaluation_dataset=generate_evaluation_dataset, cache_mode=cache_mode.value),
+                            orchestrator.execute_full_study(
+                                question, clear_db=False, generate_evaluation_dataset=generate_evaluation_dataset,
+                                cache_mode=cache_mode.value, **({"shared_plan": True} if shared_plan else {}),
+                            ),
                             timeout=timeout_seconds,
                         )
                 except ResearchDeadlineExceeded:
@@ -680,6 +730,7 @@ class ResearchService:
             record.lease_owner = None
             record.lease_expires_at = None
             evidence_documents = report.get("raw_docs_used", [])
+            plan_trace = orchestrator.plan_trace if shared_plan else None
             for ordinal, document in enumerate(evidence_documents):
                 metadata = dict(document.metadata or {})
                 session.add(ResearchEvidence(
@@ -693,6 +744,7 @@ class ResearchService:
                         "source_url": str(metadata.get("url") or "") or None,
                         "study_design": str(metadata.get("study_design") or "") or None,
                         "citation_id": str(metadata.get("citation_id") or "") or None,
+                        **({"scientific_plan": asdict(plan_trace.evidence(document))} if plan_trace is not None else {}),
                     },
                 ))
             metadata = self._metadata(
@@ -704,6 +756,11 @@ class ResearchService:
                 quote_recovery_mode=quote_mode,
             )
             metadata["retrieval_version"] = version
+            if contract == QUEUE_EXECUTION_CONTRACT:
+                metadata["research_execution_contract"] = contract
+                metadata["research_execution_variant"] = variant
+            if plan_trace is not None:
+                metadata["scientific_plan"] = plan_trace.summary()
             if execution_budget is not None:
                 metadata["execution_budget"] = execution_budget.snapshot()
             metadata["llm_gateway"] = summarize_trace(end_trace(trace_token))
@@ -822,6 +879,8 @@ class ResearchService:
                     "semantic_verification":semantic_failure}
             metadata["progress"] = {"stage": "Research failed", "role": None, "model": None}
             if orchestrator is not None:
+                if shared_plan and orchestrator.plan_trace is not None:
+                    metadata["scientific_plan"] = orchestrator.plan_trace.summary()
                 metadata["source_diagnostics"] = getattr(orchestrator, "last_source_diagnostics", {})
                 metadata["pubmed_inspector"] = getattr(orchestrator, "last_pubmed_inspector", [])
                 metadata["arxiv_inspector"] = getattr(orchestrator, "last_arxiv_inspector", [])

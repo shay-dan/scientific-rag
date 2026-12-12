@@ -1135,6 +1135,25 @@ is not deleted because of its name.
 
 ---
 
+## V1 — Standard shared scientific plan (in local review)
+
+Authorized first slice from the research implementation packet at
+`95da45fb365425783bc4dfe778d7761675d313e4`. Opt-in queued Standard runs use one
+typed plan for the existing discovery, reuse and final retrieval actions.
+Existing screening, indexing, synthesis, verification, budgets and attempt
+fencing are reused. The default path remains the experimental control.
+The flag affects new admissions. Pinned candidate jobs retain their execution
+variant and cache namespace while the supporting worker drains them.
+
+The [implementation report](reports/2026-12-12-v1-standard-shared-plan.md) covers offline compatibility, provenance, cancellation and
+rollback. Runtime activation and representative latency or scientific quality
+assessment require a later release decision. A2.3 onward remains paused.
+
+The adversarial review verifies stricter queued intent, paper lineage and
+recognized-anchor retention. The [findings matrix](reports/2026-12-12-v1-standard-adversarial-review.md)
+and [frozen development protocol](reports/2026-12-12-standard-shared-plan-evaluation.md)
+record the remaining constraint and A1.7 limits.
+
 ## Experimental quality gates
 
 - Synthetic fixtures alone never prove a general retrieval or quality improvement.
