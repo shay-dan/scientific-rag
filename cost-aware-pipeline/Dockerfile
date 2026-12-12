@@ -9,10 +9,11 @@ WORKDIR /app
 ARG GIT_SHA=unknown
 ENV SCIENTIFIC_RAG_GIT_SHA=${GIT_SHA}
 # Refresh affected base-image packages from Debian security repositories.
+# Refresh libc6 and libc-bin together for CVE-2026-136270.
 # Upgrading openssl also upgrades its libssl3t64 and openssl-provider-legacy
 # dependencies, fixing CVE-2026-107494 and CVE-2026-124709.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends --only-upgrade zlib1g libzstd1 openssl \
+    && apt-get install -y --no-install-recommends --only-upgrade libc6 libc-bin zlib1g libzstd1 openssl \
     && rm -rf /var/lib/apt/lists/*
 COPY requirements.txt constraints.txt ./
 RUN pip install --no-cache-dir -r requirements.txt \
